@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#F2F0F7" />
+  <title>PrepSpace — Practice</title>
+  <style>
+    :root {
+      --bg: #F8F8FC;
+      --sidebar: #FFFFFF;
+      --card: #FFFFFF;
+      --primary: #7567A8;
+      --primary-soft: #EEE9FF;
+      --text: #252438;
+      --muted: #68677B;
+      --border: #E7E6EF;
+      --surface: #F5F5FA;
+      --success: #43866D;
+      --warning: #B87932;
+      --danger: #C24C4C;
+      --shadow: 0 8px 24px rgba(43, 36, 76, .065);
+      --radius: 20px;
+    }
+    [data-theme="dark"] {
+      --bg: #14121D;
+      --sidebar: #1D1A29;
+      --card: #282536;
+      --primary: #B7A7FF;
+      --primary-soft: #3A3158;
+      --text: #FAF8FF;
+      --muted: #C2BDCF;
+      --border: #4A455B;
+      --surface: #302C3D;
+      --success: #80BDA2;
+      --warning: #E0AE72;
+      --danger: #EB8686;
+      --shadow: 0 12px 32px rgba(0, 0, 0, .24);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      transition: background .2s, color .2s;
+    }
+    button { font: inherit; }
+    a { text-decoration: none; color: inherit; }
+    .app { min-height: 100vh; }
+    .sidebar {
+      position: fixed; inset: 0 auto 0 0; width: 248px; z-index: 30;
+      background: var(--sidebar); border-right: 1px solid var(--border);
+      padding: 27px 17px 20px; display: flex; flex-direction: column;
+      transition: transform .25s ease, background .2s;
+    }
+    .brand { display: flex; align-items: center; gap: 11px; padding: 0 11px 31px; }
+    .brand-mark {
+      width: 39px; height: 39px; border-radius: 13px; display: grid; place-items: center;
+      color: white; font-weight: 800; font-size: 18px;
+      background: linear-gradient(145deg, #8D72F0, #6045B8);
+      box-shadow: 0 7px 16px rgba(137,128,173,.24);
+    }
+    .brand-name { font-size: 18px; font-weight: 760; letter-spacing: -.6px; }
+    .brand-name span { color: var(--primary); }
+    .nav-label { color: var(--muted); font-size: 10px; font-weight: 750; letter-spacing: 1.35px; padding: 0 13px; margin: 5px 0 11px; }
+    .nav-list { display: grid; gap: 5px; }
+    .nav-link {
+      border: 0; width: 100%; display: flex; align-items: center; gap: 13px;
+      color: var(--muted); background: transparent; border-radius: 12px;
+      padding: 11px 13px; text-align: left; cursor: pointer; font-size: 13px; font-weight: 570;
+      transition: .18s ease;
+    }
+    .nav-link:hover { color: var(--text); background: var(--surface); }
+    .nav-link.active { color: var(--primary); background: var(--primary-soft); font-weight: 750; }
+    .nav-icon { width: 19px; text-align: center; font-size: 16px; line-height: 1; }
+    .sidebar-bottom { margin-top: auto; }
+    .upgrade {
+      background: var(--primary-soft); border: 1px solid var(--border);
+      border-radius: 16px; padding: 15px; margin: 12px 4px 17px;
+    }
+    .upgrade-icon { font-size: 20px; margin-bottom: 9px; }
+    .upgrade strong { display: block; font-size: 12px; margin-bottom: 5px; }
+    .upgrade p { color: var(--muted); font-size: 11px; line-height: 1.5; margin: 0 0 12px; }
+    .upgrade a {
+      display: inline-block; border-radius: 9px; padding: 8px 11px;
+      background: var(--primary); color: white; font-size: 11px; font-weight: 700;
+    }
+    [data-theme="dark"] .upgrade a { color: #14121D; }
+    .profile { border-top: 1px solid var(--border); padding: 16px 7px 0; display: flex; align-items: center; gap: 10px; }
+    .avatar { width: 35px; height: 35px; border-radius: 50%; display: grid; place-items: center; background: #E7C9B8; color: #57392D; font-size: 12px; font-weight: 800; flex: 0 0 auto; }
+    .profile-info { min-width: 0; flex: 1; }
+    .profile-info strong { display: block; font-size: 12px; }
+    .profile-info span { display: block; color: var(--muted); font-size: 10px; margin-top: 3px; }
+    .main { margin-left: 248px; padding: 31px 38px 50px; max-width: 1700px; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 28px; }
+    .mobile-brand { display: none; align-items: center; gap: 9px; font-weight: 760; }
+    .mobile-brand .brand-mark { width: 32px; height: 32px; border-radius: 10px; font-size: 15px; }
+    .breadcrumb { color: var(--muted); font-size: 12px; }
+    .top-actions { display: flex; align-items: center; gap: 10px; }
+    .icon-btn {
+      width: 39px; height: 39px; border: 1px solid var(--border); border-radius: 12px;
+      background: var(--card); color: var(--text); display: grid; place-items: center; cursor: pointer; position: relative;
+    }
+    .notification-dot { position: absolute; top: 8px; right: 8px; width: 6px; height: 6px; background: #D98282; border: 1px solid var(--card); border-radius: 50%; }
+    .mobile-menu { display: none; }
+    .welcome { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 25px; }
+    .eyebrow { color: var(--primary); font-size: 11px; font-weight: 750; letter-spacing: 1.1px; text-transform: uppercase; margin-bottom: 8px; }
+    h1 { margin: 0; font-size: clamp(25px, 3vw, 34px); letter-spacing: -1.15px; line-height: 1.15; }
+    .welcome p { color: var(--muted); font-size: 13px; margin: 9px 0 0; }
+    .date-pill { color: var(--muted); background: var(--card); border: 1px solid var(--border); padding: 10px 13px; border-radius: 11px; font-size: 11px; white-space: nowrap; }
+    .stats-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 15px; margin-bottom: 18px; }
+    .stat-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow); min-width: 0; }
+    .stat-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .stat-label { color: var(--muted); font-size: 11px; font-weight: 600; }
+    .stat-icon { width: 32px; height: 32px; border-radius: 10px; background: var(--primary-soft); color: var(--primary); display: grid; place-items: center; font-size: 15px; }
+    .stat-value { font-size: 27px; font-weight: 760; letter-spacing: -.9px; margin-top: 12px; }
+    .stat-foot { color: var(--muted); font-size: 10px; margin-top: 5px; }
+    .stat-foot .positive { color: var(--success); font-weight: 700; }
+
+    /* Practice Page Styles */
+    .practice-layout {
+      display: grid; grid-template-columns: minmax(270px, .85fr) minmax(0, 1.55fr);
+      gap: 17px; align-items: start;
+    }
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); min-width: 0; }
+    .panel-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 15px; }
+    .panel-title { font-size: 14px; font-weight: 750; letter-spacing: -.2px; margin: 0; }
+    .panel-subtitle { color: var(--muted); font-size: 10px; margin-top: 4px; }
+    .filter-pills { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 14px; }
+    .filter-pill {
+      border: 1px solid var(--border); background: var(--surface); color: var(--muted);
+      border-radius: 999px; padding: 7px 12px; font-size: 11px; font-weight: 650; cursor: pointer;
+    }
+    .filter-pill.active {
+      background: var(--primary-soft); color: var(--primary); border-color: var(--primary); font-weight: 750;
+    }
+    .topic-cards { display: grid; gap: 10px; }
+    .topic-btn {
+      width: 100%; border: 1px solid var(--border); background: var(--surface); color: var(--text);
+      border-radius: 14px; padding: 13px 14px; text-align: left; cursor: pointer;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      transition: .18s ease;
+    }
+    .topic-btn:hover { border-color: var(--primary); }
+    .topic-btn.active { border-color: var(--primary); background: var(--primary-soft); }
+    .topic-btn strong { display: block; font-size: 12px; }
+    .topic-btn span { display: block; font-size: 10px; color: var(--muted); margin-top: 3px; }
+    .topic-pill {
+      font-size: 10px; font-weight: 750; color: var(--primary);
+      background: var(--card); padding: 5px 8px; border-radius: 8px; white-space: nowrap;
+    }
+
+    .drill-meta-row {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; padding-bottom: 14px; border-bottom: 1px solid var(--border); margin-bottom: 16px;
+    }
+    .badge-soft {
+      font-size: 10px; font-weight: 750; color: var(--primary); background: var(--primary-soft);
+      padding: 5px 10px; border-radius: 999px;
+    }
+    .q-counter { font-size: 11px; color: var(--muted); font-weight: 650; }
+    .question-prompt { font-size: 15px; font-weight: 650; line-height: 1.55; margin: 0 0 16px; }
+    .options-grid { display: grid; gap: 10px; margin-bottom: 18px; }
+    .option-btn {
+      width: 100%; border: 1px solid var(--border); background: var(--surface); color: var(--text);
+      border-radius: 13px; padding: 12px 14px; text-align: left; cursor: pointer;
+      display: flex; align-items: center; gap: 12px; font-size: 13px; transition: .15s ease;
+    }
+    .option-btn:hover:not(:disabled) { border-color: var(--primary); }
+    .option-btn.selected { border-color: var(--primary); background: var(--primary-soft); font-weight: 650; }
+    .option-btn.correct {
+      border-color: var(--success);
+      background: color-mix(in srgb, var(--success) 15%, transparent);
+      color: var(--text); font-weight: 700;
+    }
+    .option-btn.wrong {
+      border-color: var(--danger);
+      background: color-mix(in srgb, var(--danger) 15%, transparent);
+      color: var(--text);
+    }
+    .opt-key {
+      width: 24px; height: 24px; border-radius: 8px; background: var(--card); border: 1px solid var(--border);
+      display: grid; place-items: center; font-size: 11px; font-weight: 750; flex: 0 0 auto;
+    }
+    .drill-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .btn-primary {
+      border: 0; border-radius: 11px; padding: 10px 16px; background: var(--primary); color: #fff;
+      font-size: 12px; font-weight: 750; cursor: pointer;
+    }
+    [data-theme="dark"] .btn-primary { color: #14121D; }
+    .btn-soft {
+      border: 0; border-radius: 11px; padding: 10px 14px; background: var(--primary-soft); color: var(--primary);
+      font-size: 12px; font-weight: 750; cursor: pointer;
+    }
+    .solution-box {
+      margin-top: 16px; padding: 14px 16px; border-radius: 14px;
+      background: var(--surface); border: 1px solid var(--border); display: none;
+    }
+    .solution-box.show { display: block; }
+    .solution-box strong { display: block; font-size: 12px; margin-bottom: 5px; color: var(--success); }
+    .solution-box p { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.55; }
+
+    .toast { position: fixed; bottom: 22px; left: 50%; transform: translate(-50%, 20px); background: var(--text); color: var(--card); padding: 11px 16px; border-radius: 11px; font-size: 12px; opacity: 0; pointer-events: none; transition: .25s; z-index: 60; box-shadow: var(--shadow); }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    .overlay { display: none; }
+    @media (min-width: 1450px) { .main { margin-left: 265px; padding-left: 48px; padding-right: 48px; } .sidebar { width: 265px; } }
+    @media (max-width: 1100px) {
+      .main { padding: 27px 25px 42px; }
+      .sidebar { width: 225px; }
+      .main { margin-left: 225px; }
+      .stats-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+      .practice-layout { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 800px) {
+      .sidebar { transform: translateX(-100%); width: 270px; box-shadow: 15px 0 40px rgba(0,0,0,.12); }
+      .sidebar.open { transform: translateX(0); }
+      .overlay.show { display: block; position: fixed; inset: 0; background: rgba(14,12,22,.38); z-index: 20; }
+      .main { margin-left: 0; padding: 19px 20px 100px; }
+      .mobile-menu { display: grid; }
+      .mobile-brand { display: flex; }
+      .breadcrumb { display: none; }
+      .topbar { margin-bottom: 24px; }
+    }
+    @media (max-width: 540px) {
+      .main { padding: 14px 14px 90px; }
+      .topbar { margin-bottom: 22px; }
+      .top-actions { gap: 7px; }
+      .icon-btn { width: 36px; height: 36px; border-radius: 11px; }
+      .welcome { display: block; margin-bottom: 20px; }
+      h1 { font-size: 27px; }
+      .welcome p { max-width: 270px; line-height: 1.5; font-size: 12px; }
+      .date-pill { display: inline-block; margin-top: 13px; padding: 8px 10px; }
+      .stats-grid { gap: 9px; margin-bottom: 12px; }
+      .stat-card { padding: 13px; border-radius: 16px; }
+      .stat-label { font-size: 10px; }
+      .stat-icon { width: 29px; height: 29px; font-size: 13px; }
+      .stat-value { font-size: 24px; margin-top: 9px; }
+      .stat-foot { font-size: 9px; line-height: 1.4; }
+      .panel { padding: 16px; border-radius: 17px; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; } }
+  </style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand"><div class="brand-mark">P</div><div class="brand-name">Prep<span>Space</span></div></div>
+    <div class="nav-label">LEARN</div>
+    <nav class="nav-list" aria-label="Main navigation">
+      <a class="nav-link" href="index.html"><span class="nav-icon">⌂</span>Overview</a>
+      <a class="nav-link" href="explore-exams.html"><span class="nav-icon">⌕</span>Explore Exams</a>
+      <a class="nav-link active" href="practice.html"><span class="nav-icon">✎</span>Practice</a>
+      <a class="nav-link" href="mock-tests.html"><span class="nav-icon">◷</span>Mock Tests</a>
+      <a class="nav-link" href="previous-papers.html"><span class="nav-icon">▧</span>Previous Papers</a>
+      <a class="nav-link" href="study-planner.html"><span class="nav-icon">▦</span>Study Planner</a>
+      <a class="nav-link" href="analytics.html"><span class="nav-icon">▥</span>Analytics</a>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="nav-label">PREFERENCES</div>
+      <a class="nav-link" href="settings.html"><span class="nav-icon">⚙</span>Settings</a>
+      <div class="upgrade">
+        <div class="upgrade-icon">✦</div>
+        <strong>Make every session count</strong>
+        <p>Build a consistent routine and keep your preparation on track.</p>
+        <a href="study-planner.html">Explore your plan</a>
+      </div>
+      <div class="profile">
+        <div class="avatar">GS</div>
+        <div class="profile-info"><strong>Govind Shelke</strong><span>Free learner</span></div>
+        <span style="color:var(--muted)">···</span>
+      </div>
+    </div>
+  </aside>
+  <div class="overlay" id="overlay"></div>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="mobile-brand"><button class="icon-btn mobile-menu" id="menuButton" aria-label="Open menu">☰</button><div class="brand-mark">P</div><span>PrepSpace</span></div>
+      <div class="breadcrumb">Workspace <span style="padding:0 7px;color:var(--border)">/</span> <strong style="color:var(--text)">Practice</strong></div>
+      <div class="top-actions">
+        <button class="icon-btn" id="themeButton" aria-label="Toggle dark mode" title="Toggle theme">☾</button>
+        <button class="icon-btn" id="notificationButton" aria-label="Notifications" title="Notifications">♧<i class="notification-dot"></i></button>
+      </div>
+    </header>
+
+    <section class="welcome">
+      <div>
+        <div class="eyebrow">RRB CLERK PRELIMS · TOPIC DRILLS</div>
+        <h1>Topic Practice <span aria-hidden="true">✎</span></h1>
+        <p>Sharpen speed and accuracy on high-weightage Reasoning and Numerical Ability topics.</p>
+      </div>
+      <div class="date-pill" id="sessionScorePill">Session Score: 0 / 0</div>
+    </section>
+
+    <section class="stats-grid" aria-label="Practice session stats">
+      <article class="stat-card">
+        <div class="stat-top"><span class="stat-label">Attempted today</span><span class="stat-icon">✎</span></div>
+        <div class="stat-value" id="attemptedStat">0</div>
+        <div class="stat-foot"><span class="positive">Instant feedback</span> after check</div>
+      </article>
+      <article class="stat-card">
+        <div class="stat-top"><span class="stat-label">Correct answers</span><span class="stat-icon">✓</span></div>
+        <div class="stat-value" id="correctStat">0</div>
+        <div class="stat-foot">Prelims rule: +1 per right answer</div>
+      </article>
+      <article class="stat-card">
+        <div class="stat-top"><span class="stat-label">Drill accuracy</span><span class="stat-icon">◎</span></div>
+        <div class="stat-value" id="accuracyStat">0<span style="font-size:16px">%</span></div>
+        <div class="stat-foot">Target: 85%+ on speed topics</div>
+      </article>
+      <article class="stat-card">
+        <div class="stat-top"><span class="stat-label">Drill elapsed</span><span class="stat-icon">◷</span></div>
+        <div class="stat-value" id="timerStat">00:00</div>
+        <div class="stat-foot">Tracks time per practice set</div>
+      </article>
+    </section>
+
+    <div class="practice-layout">
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">Select Topic</h2>
+            <div class="panel-subtitle">Choose a Prelims subject &amp; drill</div>
+          </div>
+        </div>
+
+        <div class="filter-pills" id="subjectFilterBar">
+          <button class="filter-pill active" data-subject="All">All</button>
+          <button class="filter-pill" data-subject="Reasoning Ability">Reasoning</button>
+          <button class="filter-pill" data-subject="Numerical Ability">Numerical</button>
+        </div>
+
+        <div class="topic-cards" id="topicCardsList"></div>
+      </section>
+
+      <section class="panel" id="drillPanel">
+        <div class="drill-meta-row">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span class="badge-soft" id="activeTopicBadge">Reasoning Ability · Inequality</span>
+            <span class="q-counter" id="questionCounter">Question 1 of 2</span>
+          </div>
+          <button type="button" class="btn-soft" id="resetDrillBtn">Reset Topic</button>
+        </div>
+
+        <p class="question-prompt" id="questionPrompt">Loading question...</p>
+        <div class="options-grid" id="optionsGrid"></div>
+
+        <div class="drill-actions">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn-soft" id="prevQBtn">← Previous</button>
+            <button type="button" class="btn-soft" id="nextQBtn">Next →</button>
+          </div>
+          <button type="button" class="btn-primary" id="checkAnswerBtn">Check Answer</button>
+        </div>
+
+        <div class="solution-box" id="solutionBox">
+          <strong id="solutionHeading">Explanation &amp; Shortcut</strong>
+          <p id="solutionText"></p>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+  const root = document.documentElement;
+  const themeButton = document.getElementById('themeButton');
+  const sidebar = document.getElementById('sidebar');
+  const overlay = document.getElementById('overlay');
+  const toast = document.getElementById('toast');
+  let toastTimer;
+
+  const savedTheme = localStorage.getItem('prepspace-theme');
+  if (savedTheme === 'dark') root.setAttribute('data-theme', 'dark');
+  updateThemeIcon();
+
+  function updateThemeIcon() {
+    const dark = root.getAttribute('data-theme') === 'dark';
+    themeButton.textContent = dark ? '☀' : '☾';
+    themeButton.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
+  }
+  themeButton.addEventListener('click', () => {
+    const dark = root.getAttribute('data-theme') === 'dark';
+    if (dark) root.removeAttribute('data-theme');
+    else root.setAttribute('data-theme', 'dark');
+    localStorage.setItem('prepspace-theme', dark ? 'light' : 'dark');
+    updateThemeIcon();
+  });
+
+  function showToast(message) {
+    toast.textContent = message;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 2400);
+  }
+
+  document.getElementById('menuButton').addEventListener('click', () => {
+    sidebar.classList.add('open');
+    overlay.classList.add('show');
+  });
+  function closeMenu() {
+    sidebar.classList.remove('open');
+    overlay.classList.remove('show');
+  }
+  overlay.addEventListener('click', closeMenu);
+
+  document.getElementById('notificationButton').addEventListener('click', () =>
+    showToast('You’re all caught up — no new notifications.')
+  );
+
+  // =========================================
+  // RRB CLERK PRACTICE DRILLS ENGINE
+  // =========================================
+  const practiceTopics = [
+    {
+      id: 'inequality',
+      subject: 'Reasoning Ability',
+      title: 'Coded & Direct Inequality',
+      level: 'Speed · Prelims',
+      questions: [
+        {
+          prompt: 'Statements: P ≥ Q > R = S; T < R ≤ U. Which conclusion definitely follows?',
+          options: ['Q > T', 'P = S', 'U < Q', 'T ≥ P', 'None follows'],
+          correctIndex: 0,
+          explanation: 'From Q > R and R > T (since T < R), we get Q > T directly.'
+        },
+        {
+          prompt: 'Statements: A > B ≥ C = D; E < C. Which conclusion is definitely true?',
+          options: ['A ≤ E', 'B > E', 'D < E', 'C = A', 'Either A or D'],
+          correctIndex: 1,
+          explanation: 'B ≥ C = D > E, so B is strictly greater than E.'
+        }
+      ]
+    },
+    {
+      id: 'syllogism',
+      subject: 'Reasoning Ability',
+      title: 'Syllogism & "Only a Few"',
+      level: 'Core · Prelims',
+      questions: [
+        {
+          prompt: 'Statements: Only a few pens are pencils. No pencil is an eraser. Conclusion I: Some pens are not erasers. Conclusion II: All pens can be erasers.',
+          options: [
+            'Only Conclusion I follows',
+            'Only Conclusion II follows',
+            'Both I and II follow',
+            'Neither I nor II follows',
+            'Either I or II follows'
+          ],
+          correctIndex: 0,
+          explanation: 'The part of pens that are pencils cannot be erasers (No pencil is eraser), so "Some pens are not erasers" is true.'
+        },
+        {
+          prompt: 'Statements: All books are notes. Some notes are pages. Conclusion: Some books are pages.',
+          options: [
+            'Definitely follows',
+            'Does not definitely follow',
+            'Only when all notes are books',
+            'Both true and false',
+            'None of these'
+          ],
+          correctIndex: 1,
+          explanation: 'Notes overlap with pages, not necessarily with books in a definite diagram.'
+        }
+      ]
+    },
+    {
+      id: 'simplification',
+      subject: 'Numerical Ability',
+      title: 'Simplification & Approximation',
+      level: 'Speed · Prelims',
+      questions: [
+        {
+          prompt: 'Approximate value: 25% of 480 + 18 × 15 - 64 = ?',
+          options: ['310', '326', '340', '296', '354'],
+          correctIndex: 1,
+          explanation: '25% of 480 = 120; 18 × 15 = 270; 120 + 270 - 64 = 326.'
+        },
+        {
+          prompt: 'Find ?: (14² + 6³) ÷ 2 = ?',
+          options: ['196', '206', '212', '224', '188'],
+          correctIndex: 1,
+          explanation: '14² = 196 and 6³ = 216. Sum = 412; 412 ÷ 2 = 206.'
+        }
+      ]
+    },
+    {
+      id: 'number-series',
+      subject: 'Numerical Ability',
+      title: 'Missing & Wrong Number Series',
+      level: 'Pattern · Prelims',
+      questions: [
+        {
+          prompt: 'Find the missing term in the series: 7, 15, 31, 63, ?',
+          options: ['115', '121', '127', '131', '125'],
+          correctIndex: 2,
+          explanation: 'Each term is (previous × 2 + 1): 63 × 2 + 1 = 127.'
+        },
+        {
+          prompt: 'Find the missing term: 120, 110, 95, 75, ?',
+          options: ['55', '50', '45', '60', '52'],
+          correctIndex: 1,
+          explanation: 'Differences are -10, -15, -20, so next difference is -25: 75 - 25 = 50.'
+        }
+      ]
+    }
+  ];
+
+  let subjectFilter = 'All';
+  let currentTopicId = practiceTopics[0].id;
+  let currentQIndex = 0;
+  let selectedOption = null;
+  let checkedQuestions = {}; // key: `${topicId}:${qIdx}` -> { chosen, isCorrect }
+  let secondsElapsed = 0;
+
+  setInterval(() => {
+    secondsElapsed += 1;
+    const mins = String(Math.floor(secondsElapsed / 60)).padStart(2, '0');
+    const secs = String(secondsElapsed % 60).padStart(2, '0');
+    document.getElementById('timerStat').textContent = `${mins}:${secs}`;
+  }, 1000);
+
+  function getCurrentTopic() {
+    return practiceTopics.find(t => t.id === currentTopicId) || practiceTopics[0];
+  }
+
+  function updateStats() {
+    const entries = Object.values(checkedQuestions);
+    const attempted = entries.length;
+    const correct = entries.filter(e => e.isCorrect).length;
+    const acc = attempted ? Math.round((correct / attempted) * 100) : 0;
+
+    document.getElementById('attemptedStat').textContent = String(attempted);
+    document.getElementById('correctStat').textContent = String(correct);
+    document.getElementById('accuracyStat').innerHTML = `${acc}<span style="font-size:16px">%</span>`;
+    document.getElementById('sessionScorePill').textContent = `Session Score: ${correct} / ${attempted}`;
+  }
+
+  function renderTopicList() {
+    const list = document.getElementById('topicCardsList');
+    const filtered = practiceTopics.filter(t => subjectFilter === 'All' || t.subject === subjectFilter);
+    list.innerHTML = filtered.map(topic => `
+      <button type="button" class="topic-btn ${topic.id === currentTopicId ? 'active' : ''}" data-topic-id="${topic.id}">
+        <div>
+          <strong>${topic.title}</strong>
+          <span>${topic.subject} · ${topic.questions.length} Qs</span>
+        </div>
+        <span class="topic-pill">${topic.level}</span>
+      </button>
+    `).join('');
+  }
+
+  function renderQuestion() {
+    const topic = getCurrentTopic();
+    const q = topic.questions[currentQIndex];
+    const key = `${topic.id}:${currentQIndex}`;
+    const prevResult = checkedQuestions[key];
+    const keys = ['A', 'B', 'C', 'D', 'E'];
+
+    selectedOption = prevResult ? prevResult.chosen : null;
+
+    document.getElementById('activeTopicBadge').textContent = `${topic.subject} · ${topic.title}`;
+    document.getElementById('questionCounter').textContent = `Question ${currentQIndex + 1} of ${topic.questions.length}`;
+    document.getElementById('questionPrompt').textContent = q.prompt;
+
+    const optionsGrid = document.getElementById('optionsGrid');
+    optionsGrid.innerHTML = q.options.map((opt, idx) => {
+      let cls = 'option-btn';
+      if (prevResult) {
+        if (idx === q.correctIndex) cls += ' correct';
+        else if (idx === prevResult.chosen && !prevResult.isCorrect) cls += ' wrong';
+      } else if (idx === selectedOption) {
+        cls += ' selected';
+      }
+      return `
+        <button type="button" class="${cls}" data-opt-idx="${idx}" ${prevResult ? 'disabled' : ''}>
+          <span class="opt-key">${keys[idx]}</span>
+          <span>${opt}</span>
+        </button>
+      `;
+    }).join('');
+
+    const solBox = document.getElementById('solutionBox');
+    if (prevResult) {
+      solBox.classList.add('show');
+      document.getElementById('solutionHeading').textContent = prevResult.isCorrect
+        ? 'Correct! Shortcut & Explanation'
+        : `Incorrect — Answer: ${keys[q.correctIndex]}. ${q.options[q.correctIndex]}`;
+      document.getElementById('solutionText').textContent = q.explanation;
+    } else {
+      solBox.classList.remove('show');
+    }
+
+    document.getElementById('prevQBtn').disabled = currentQIndex === 0;
+    document.getElementById('nextQBtn').disabled = currentQIndex === topic.questions.length - 1;
+    updateStats();
+  }
+
+  document.getElementById('subjectFilterBar').addEventListener('click', (e) => {
+    const pill = e.target.closest('.filter-pill');
+    if (!pill) return;
+    subjectFilter = pill.dataset.subject;
+    document.querySelectorAll('#subjectFilterBar .filter-pill').forEach(b => b.classList.toggle('active', b === pill));
+    renderTopicList();
+  });
+
+  document.getElementById('topicCardsList').addEventListener('click', (e) => {
+    const btn = e.target.closest('.topic-btn');
+    if (!btn) return;
+    currentTopicId = btn.dataset.topicId;
+    currentQIndex = 0;
+    renderTopicList();
+    renderQuestion();
+  });
+
+  document.getElementById('optionsGrid').addEventListener('click', (e) => {
+    const optBtn = e.target.closest('.option-btn');
+    if (!optBtn || optBtn.disabled) return;
+    selectedOption = Number(optBtn.dataset.optIdx);
+    document.querySelectorAll('#optionsGrid .option-btn').forEach((b, idx) => {
+      b.classList.toggle('selected', idx === selectedOption);
+    });
+  });
+
+  document.getElementById('checkAnswerBtn').addEventListener('click', () => {
+    const topic = getCurrentTopic();
+    const q = topic.questions[currentQIndex];
+    const key = `${topic.id}:${currentQIndex}`;
+
+    if (checkedQuestions[key]) {
+      showToast('Already checked — explanation shown below.');
+      return;
+    }
+    if (selectedOption === null) {
+      showToast('Select an option (A–E) first.');
+      return;
+    }
+    const isCorrect = selectedOption === q.correctIndex;
+    checkedQuestions[key] = { chosen: selectedOption, isCorrect };
+    renderQuestion();
+    showToast(isCorrect ? 'Nice! +1 mark on Prelims scale.' : 'Reviewed — check the shortcut below.');
+  });
+
+  document.getElementById('prevQBtn').addEventListener('click', () => {
+    if (currentQIndex > 0) {
+      currentQIndex -= 1;
+      renderQuestion();
+    }
+  });
+
+  document.getElementById('nextQBtn').addEventListener('click', () => {
+    const topic = getCurrentTopic();
+    if (currentQIndex < topic.questions.length - 1) {
+      currentQIndex += 1;
+      renderQuestion();
+    }
+  });
+
+  document.getElementById('resetDrillBtn').addEventListener('click', () => {
+    const topic = getCurrentTopic();
+    topic.questions.forEach((_, idx) => {
+      delete checkedQuestions[`${topic.id}:${idx}`];
+    });
+    currentQIndex = 0;
+    selectedOption = null;
+    renderQuestion();
+    showToast(`Reset ${topic.title} drill.`);
+  });
+
+  renderTopicList();
+  renderQuestion();
+</script>
+</body>
+</html>

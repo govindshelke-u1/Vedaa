@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PrepSpace — User Data</title>
+  <style>
+    :root {
+      --bg: #F8F8FC; --card: #FFFFFF; --primary: #7567A8; --primary-soft: #EEE9FF;
+      --text: #252438; --muted: #68677B; --border: #E7E6EF; --surface: #F5F5FA;
+      --success: #43866D; --warning: #B87932; --danger: #C24C4C;
+      --shadow: 0 8px 24px rgba(43, 36, 76, .065); --radius: 20px;
+    }
+    [data-theme="dark"] {
+      --bg: #14121D; --card: #282536; --primary: #B7A7FF; --primary-soft: #3A3158;
+      --text: #FAF8FF; --muted: #C2BDCF; --border: #4A455B; --surface: #302C3D;
+      --success: #80BDA2; --warning: #E0AE72; --danger: #EB8686;
+      --shadow: 0 12px 32px rgba(0, 0, 0, .24);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; transition: background .2s, color .2s; }
+    a { color: inherit; text-decoration: none; }
+    button, input { font: inherit; color: inherit; }
+    .wrap { max-width: 1280px; margin: 0 auto; padding: 26px 22px 60px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 22px; }
+    .brand { display: flex; align-items: center; gap: 11px; font-weight: 800; font-size: 17px; }
+    .brand-mark { width: 37px; height: 37px; border-radius: 12px; display: grid; place-items: center; background: var(--primary); color: #fff; font-weight: 800; }
+    [data-theme="dark"] .brand-mark { color: #14121D; }
+    .brand span span { color: var(--primary); }
+    .actions { display: flex; gap: 9px; flex-wrap: wrap; align-items: center; }
+    .btn { border: 1px solid var(--border); background: var(--card); border-radius: 12px; padding: 9px 14px; font-size: 12px; font-weight: 700; cursor: pointer; box-shadow: var(--shadow); }
+    .btn:hover { border-color: var(--primary); }
+    .btn.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    [data-theme="dark"] .btn.primary { color: #14121D; }
+    h1 { margin: 0 0 4px; font-size: 28px; letter-spacing: -.6px; }
+    .sub { color: var(--muted); font-size: 13px; margin: 0 0 20px; }
+    .eyebrow { color: var(--primary); font-size: 10px; font-weight: 800; letter-spacing: 1.2px; margin-bottom: 6px; }
+
+    .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
+    .stat { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; box-shadow: var(--shadow); }
+    .stat small { color: var(--muted); font-size: 11px; font-weight: 700; }
+    .stat strong { display: block; font-size: 26px; margin-top: 6px; letter-spacing: -.5px; }
+
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+    .panel-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 16px 18px; border-bottom: 1px solid var(--border); }
+    .panel-head h2 { margin: 0; font-size: 15px; }
+    .search { border: 1px solid var(--border); background: var(--surface); border-radius: 11px; padding: 9px 12px; min-width: 240px; font-size: 13px; }
+    .scroll { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    th { color: var(--muted); font-size: 10.5px; letter-spacing: .6px; text-transform: uppercase; font-weight: 800; background: var(--surface); }
+    tr.user-row { cursor: pointer; }
+    tr.user-row:hover td { background: var(--surface); }
+    td.num, th.num { text-align: right; }
+    .who strong { display: block; font-size: 13px; }
+    .who span { color: var(--muted); font-size: 11px; }
+    .chev { display: inline-block; transition: transform .15s; color: var(--muted); margin-right: 8px; }
+    tr.open .chev { transform: rotate(90deg); }
+    .pill { display: inline-block; padding: 3px 9px; border-radius: 99px; font-size: 11px; font-weight: 800; background: var(--primary-soft); color: var(--primary); }
+    .pill.good { background: rgba(67,134,109,.15); color: var(--success); }
+    .pill.mid { background: rgba(184,121,50,.15); color: var(--warning); }
+    .pill.low { background: rgba(194,76,76,.15); color: var(--danger); }
+    .pill.none { background: var(--surface); color: var(--muted); }
+
+    .detail td { background: var(--surface); padding: 18px; white-space: normal; }
+    .detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .box { background: var(--card); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+    .box h3 { margin: 0; padding: 11px 14px; font-size: 12px; border-bottom: 1px solid var(--border); }
+    .box table th, .box table td { padding: 8px 12px; }
+    .profile-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .profile-grid div { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; }
+    .profile-grid small { display: block; color: var(--muted); font-size: 10px; font-weight: 700; margin-bottom: 3px; }
+    .profile-grid b { font-size: 12.5px; word-break: break-word; }
+    .empty { padding: 26px; text-align: center; color: var(--muted); font-size: 13px; }
+    .notice { padding: 14px 18px; border-radius: 14px; margin-bottom: 16px; font-size: 13px; border: 1px solid var(--border); background: var(--card); }
+    .notice.err { border-color: var(--danger); color: var(--danger); }
+    .keybox { display: none; gap: 8px; margin-top: 10px; }
+    .keybox.show { display: flex; flex-wrap: wrap; }
+    .keybox input { border: 1px solid var(--border); background: var(--surface); border-radius: 10px; padding: 9px 12px; min-width: 240px; }
+    @media (max-width: 900px) {
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .detail-grid { grid-template-columns: 1fr; }
+      .profile-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header class="topbar">
+    <div class="brand"><div class="brand-mark">P</div><span>Prep<span>Space</span></span></div>
+    <div class="actions">
+      <a class="btn" href="index.html">← Overview</a>
+      <button class="btn" id="refreshBtn" type="button">↻ Refresh</button>
+      <button class="btn" id="csvBtn" type="button">↓ Export CSV</button>
+      <button class="btn primary" id="jsonBtn" type="button">↓ Export JSON</button>
+      <button class="btn" id="themeBtn" type="button" aria-label="Toggle dark mode">☾</button>
+    </div>
+  </header>
+
+  <div class="eyebrow">ADMIN · ALL LEARNERS</div>
+  <h1>User Data</h1>
+  <p class="sub">Every registered user with their complete analytics. Click a row to see topic-wise accuracy and attempt history.</p>
+
+  <div id="notice"></div>
+  <div class="keybox" id="keybox">
+    <input type="password" id="adminKeyInput" placeholder="Admin key (PREPSPACE_ADMIN_KEY)" autocomplete="off" />
+    <button class="btn primary" id="adminKeyBtn" type="button">Unlock</button>
+  </div>
+
+  <section class="stats" aria-label="Totals">
+    <div class="stat"><small>Registered users</small><strong id="statUsers">—</strong></div>
+    <div class="stat"><small>Active users (≥1 mock)</small><strong id="statActive">—</strong></div>
+    <div class="stat"><small>Total mocks given</small><strong id="statMocks">—</strong></div>
+    <div class="stat"><small>Platform avg accuracy</small><strong id="statAcc">—</strong></div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>All users <span id="countLabel" style="color:var(--muted);font-weight:600;font-size:12px"></span></h2>
+      <input class="search" id="searchInput" type="search" placeholder="Search name, username or email…" />
+    </div>
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>User</th><th>Email</th><th>Joined</th><th>Last login</th>
+            <th class="num">Mocks</th><th class="num">Best</th><th class="num">Avg score</th>
+            <th class="num">Accuracy</th><th class="num">Time spent</th><th>Last attempt</th>
+          </tr>
+        </thead>
+        <tbody id="usersBody"><tr><td colspan="10" class="empty">Loading…</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<script>
+  const API_BASE = 'http://127.0.0.1:8000';
+  const root = document.documentElement;
+  const notice = document.getElementById('notice');
+  const keybox = document.getElementById('keybox');
+  let allUsers = [];
+  let lastPayload = null;
+  const openIds = new Set();
+
+  // ----- theme (shared with the rest of the site) -----
+  if (localStorage.getItem('prepspace-theme') === 'dark') root.setAttribute('data-theme', 'dark');
+  const themeBtn = document.getElementById('themeBtn');
+  function syncThemeIcon() { themeBtn.textContent = root.getAttribute('data-theme') === 'dark' ? '☀' : '☾'; }
+  syncThemeIcon();
+  themeBtn.addEventListener('click', () => {
+    const dark = root.getAttribute('data-theme') === 'dark';
+    if (dark) root.removeAttribute('data-theme'); else root.setAttribute('data-theme', 'dark');
+    localStorage.setItem('prepspace-theme', dark ? 'light' : 'dark');
+    syncThemeIcon();
+  });
+
+  // ----- helpers -----
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  // Server timestamps are naive UTC strings → mark them as UTC before formatting in local time.
+  const toDate = v => { if (!v) return null; const s = String(v); return new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(s) ? s : s + 'Z'); };
+  const fmtDate = v => { const d = toDate(v); return d && !isNaN(d) ? d.toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : '—'; };
+  const fmtNum = (v, dp = 2) => v === null || v === undefined ? '—' : Number(v).toFixed(dp);
+  const fmtPct = v => v === null || v === undefined ? '—' : `${Number(v).toFixed(1)}%`;
+  function fmtDur(sec) {
+    sec = Number(sec || 0);
+    if (!sec) return '—';
+    const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+    return h ? `${h}h ${m}m` : m ? `${m}m ${s}s` : `${s}s`;
+  }
+  function accPill(v) {
+    if (v === null || v === undefined) return '<span class="pill none">—</span>';
+    const cls = v >= 84 ? 'good' : v >= 75 ? 'mid' : 'low';
+    return `<span class="pill ${cls}">${Number(v).toFixed(1)}%</span>`;
+  }
+  function showNotice(msg, isErr) {
+    notice.innerHTML = msg ? `<div class="notice ${isErr ? 'err' : ''}">${msg}</div>` : '';
+  }
+
+  // ----- rendering -----
+  function renderStats(data) {
+    const users = data.users || [];
+    const active = users.filter(u => u.analytics.total_mocks > 0);
+    const accVals = active.map(u => u.analytics.avg_accuracy).filter(v => v !== null && v !== undefined);
+    document.getElementById('statUsers').textContent = data.total_users ?? users.length;
+    document.getElementById('statActive').textContent = active.length;
+    document.getElementById('statMocks').textContent = data.total_mocks_given ?? 0;
+    document.getElementById('statAcc').textContent = accVals.length
+      ? fmtPct(accVals.reduce((a, b) => a + b, 0) / accVals.length) : '—';
+  }
+
+  function detailHtml(item) {
+    const u = item.user, a = item.analytics;
+    const topics = [...(a.topic_stats || [])].sort((x, y) => x.accuracy - y.accuracy);
+    const topicRows = topics.length ? topics.map(t => `
+      <tr><td>${esc(t.topic)}</td><td>${esc(t.section)}</td><td class="num">${t.attempted}</td>
+      <td class="num">${t.correct}</td><td class="num">${accPill(t.accuracy)}</td><td class="num">${fmtNum(t.avg_sec, 1)}s</td></tr>`).join('')
+      : '<tr><td colspan="6" class="empty">No topic data yet</td></tr>';
+    const attempts = (a.recent_attempts || []).length ? a.recent_attempts.map(r => `
+      <tr><td>${esc(r.title)}</td><td class="num">${fmtNum(r.score)}</td><td class="num">${accPill(r.accuracy_pct)}</td>
+      <td class="num">${r.correct_count}/${r.wrong_count}/${r.unattempted_count}</td><td>${fmtDate(r.submitted_at)}</td></tr>`).join('')
+      : '<tr><td colspan="5" class="empty">No mocks attempted yet</td></tr>';
+    const sections = (a.section_stats || []).length ? a.section_stats.map(s => `
+      <tr><td>${esc(s.section)}</td><td class="num">${s.attempted}</td><td class="num">${s.correct}</td><td class="num">${accPill(s.accuracy)}</td></tr>`).join('')
+      : '<tr><td colspan="4" class="empty">No section data yet</td></tr>';
+
+    return `
+      <div class="profile-grid">
+        <div><small>Full name</small><b>${esc(u.name)}</b></div>
+        <div><small>Username</small><b>@${esc(u.username)}</b></div>
+        <div><small>Email</small><b>${esc(u.email)}</b></div>
+        <div><small>Mobile</small><b>${esc(u.mobile) || 'Not provided'}</b></div>
+      </div>
+      <div class="detail-grid">
+        <div class="box"><h3>Section-wise accuracy</h3>
+          <table><thead><tr><th>Section</th><th class="num">Attempted</th><th class="num">Correct</th><th class="num">Accuracy</th></tr></thead><tbody>${sections}</tbody></table></div>
+        <div class="box"><h3>Recent attempts (latest 10) · Correct / Wrong / Skipped</h3>
+          <table><thead><tr><th>Test</th><th class="num">Score</th><th class="num">Accuracy</th><th class="num">C/W/U</th><th>Submitted</th></tr></thead><tbody>${attempts}</tbody></table></div>
+        <div class="box" style="grid-column:1/-1"><h3>Topic-wise accuracy (weakest first)</h3>
+          <div class="scroll"><table><thead><tr><th>Topic</th><th>Section</th><th class="num">Attempted</th><th class="num">Correct</th><th class="num">Accuracy</th><th class="num">Avg time / Q</th></tr></thead><tbody>${topicRows}</tbody></table></div></div>
+      </div>`;
+  }
+
+  function renderTable() {
+    const q = document.getElementById('searchInput').value.trim().toLowerCase();
+    const list = allUsers.filter(({ user }) =>
+      !q || [user.name, user.username, user.email].some(v => String(v || '').toLowerCase().includes(q)));
+    document.getElementById('countLabel').textContent = `· ${list.length} of ${allUsers.length}`;
+    const body = document.getElementById('usersBody');
+    if (!list.length) {
+      body.innerHTML = `<tr><td colspan="10" class="empty">${allUsers.length ? 'No users match your search.' : 'No users have registered yet.'}</td></tr>`;
+      return;
+    }
+    body.innerHTML = list.map(item => {
+      const u = item.user, a = item.analytics, open = openIds.has(u.id);
+      return `
+        <tr class="user-row ${open ? 'open' : ''}" data-id="${esc(u.id)}">
+          <td class="who"><span class="chev">▸</span><span style="display:inline-block;vertical-align:middle"><strong>${esc(u.name)}</strong><span>@${esc(u.username)}</span></span></td>
+          <td>${esc(u.email)}</td>
+          <td>${fmtDate(u.created_at)}</td>
+          <td>${fmtDate(u.last_login_at)}</td>
+          <td class="num"><span class="pill ${a.total_mocks ? '' : 'none'}">${a.total_mocks}</span></td>
+          <td class="num">${fmtNum(a.best_score)}</td>
+          <td class="num">${fmtNum(a.avg_score)}</td>
+          <td class="num">${accPill(a.avg_accuracy)}</td>
+          <td class="num">${fmtDur(a.total_time_sec)}</td>
+          <td>${fmtDate(a.last_attempt_at)}</td>
+        </tr>
+        ${open ? `<tr class="detail"><td colspan="10">${detailHtml(item)}</td></tr>` : ''}`;
+    }).join('');
+  }
+
+  // ----- data -----
+  async function load() {
+    showNotice('');
+    document.getElementById('usersBody').innerHTML = '<tr><td colspan="10" class="empty">Loading…</td></tr>';
+    const headers = {};
+    const key = sessionStorage.getItem('prepspace-admin-key');
+    if (key) headers['X-Admin-Key'] = key;
+    try {
+      const res = await fetch(`${API_BASE}/api/admin/user-data`, { headers, signal: AbortSignal.timeout(8000) });
+      if (res.status === 401) {
+        keybox.classList.add('show');
+        showNotice('This server requires an admin key. Enter it below.', true);
+        document.getElementById('usersBody').innerHTML = '<tr><td colspan="10" class="empty">Locked</td></tr>';
+        return;
+      }
+      if (res.status === 403) {
+        showNotice('Admin data can only be opened from the computer running the backend (or set PREPSPACE_ADMIN_KEY).', true);
+        document.getElementById('usersBody').innerHTML = '<tr><td colspan="10" class="empty">Not allowed from this device</td></tr>';
+        return;
+      }
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      keybox.classList.remove('show');
+      lastPayload = await res.json();
+      allUsers = lastPayload.users || [];
+      renderStats(lastPayload);
+      renderTable();
+    } catch (err) {
+      showNotice(`Could not reach the backend at ${esc(API_BASE)}. Start it with <code>uvicorn main:app --reload</code> and press Refresh.`, true);
+      document.getElementById('usersBody').innerHTML = '<tr><td colspan="10" class="empty">Backend offline</td></tr>';
+    }
+  }
+
+  // ----- exports -----
+  function download(name, text, type) {
+    const url = URL.createObjectURL(new Blob([text], { type }));
+    const a = document.createElement('a');
+    a.href = url; a.download = name; a.click();
+    URL.revokeObjectURL(url);
+  }
+  // Quote every cell; neutralise spreadsheet formulas coming from user-typed fields.
+  const csvCell = v => {
+    let s = String(v ?? '');
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+    return `"${s.replace(/"/g, '""')}"`;
+  };
+
+  document.getElementById('jsonBtn').addEventListener('click', () => {
+    if (!lastPayload) return;
+    download(`prepspace-user-data-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(lastPayload, null, 2), 'application/json');
+  });
+
+  document.getElementById('csvBtn').addEventListener('click', () => {
+    if (!allUsers.length) return;
+    const head = ['Name', 'Username', 'Email', 'Mobile', 'Joined', 'Last login', 'Mocks given', 'Best score', 'Avg score', 'Avg accuracy %', 'Time spent (s)', 'Last attempt', 'Weakest topic', 'Weakest topic accuracy %'];
+    const rows = allUsers.map(({ user: u, analytics: a }) => {
+      const weakest = [...(a.topic_stats || [])].sort((x, y) => x.accuracy - y.accuracy)[0];
+      return [u.name, u.username, u.email, u.mobile, u.created_at, u.last_login_at, a.total_mocks, a.best_score ?? '', a.avg_score ?? '',
+        a.avg_accuracy ?? '', a.total_time_sec, a.last_attempt_at ?? '', weakest ? weakest.topic : '', weakest ? weakest.accuracy : ''];
+    });
+    download(`prepspace-user-data-${new Date().toISOString().slice(0, 10)}.csv`,
+      [head, ...rows].map(r => r.map(csvCell).join(',')).join('\r\n'), 'text/csv;charset=utf-8');
+  });
+
+  // ----- events -----
+  document.getElementById('usersBody').addEventListener('click', e => {
+    const row = e.target.closest('tr.user-row');
+    if (!row) return;
+    const id = row.dataset.id;
+    if (openIds.has(id)) openIds.delete(id); else openIds.add(id);
+    renderTable();
+  });
+  document.getElementById('searchInput').addEventListener('input', renderTable);
+  document.getElementById('refreshBtn').addEventListener('click', load);
+  document.getElementById('adminKeyBtn').addEventListener('click', () => {
+    sessionStorage.setItem('prepspace-admin-key', document.getElementById('adminKeyInput').value);
+    load();
+  });
+
+  load();
+</script>
+</body>
+</html>

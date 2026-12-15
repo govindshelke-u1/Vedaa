@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#F2F0F7" />
+  <title>PrepSpace — Analytics</title>
+  <style>
+    :root {
+      --bg: #F8F8FC;
+      --sidebar: #FFFFFF;
+      --card: #FFFFFF;
+      --primary: #7567A8;
+      --primary-soft: #EEE9FF;
+      --text: #252438;
+      --muted: #68677B;
+      --border: #E7E6EF;
+      --surface: #F5F5FA;
+      --success: #43866D;
+      --warning: #B87932;
+      --danger: #C24C4C;
+      --shadow: 0 8px 24px rgba(43, 36, 76, .065);
+      --radius: 20px;
+    }
+    [data-theme="dark"] {
+      --bg: #14121D;
+      --sidebar: #1D1A29;
+      --card: #282536;
+      --primary: #B7A7FF;
+      --primary-soft: #3A3158;
+      --text: #FAF8FF;
+      --muted: #C2BDCF;
+      --border: #4A455B;
+      --surface: #302C3D;
+      --success: #80BDA2;
+      --warning: #E0AE72;
+      --danger: #EB8686;
+      --shadow: 0 12px 32px rgba(0, 0, 0, .24);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      transition: background .2s, color .2s;
+    }
+    button, select { font: inherit; }
+    a { text-decoration: none; color: inherit; }
+    .app { min-height: 100vh; }
+    .sidebar {
+      position: fixed; inset: 0 auto 0 0; width: 248px; z-index: 30;
+      background: var(--sidebar); border-right: 1px solid var(--border);
+      padding: 27px 17px 20px; display: flex; flex-direction: column;
+      transition: transform .25s ease, background .2s;
+    }
+    .brand { display: flex; align-items: center; gap: 11px; padding: 0 11px 31px; }
+    .brand-mark {
+      width: 39px; height: 39px; border-radius: 13px; display: grid; place-items: center;
+      color: white; font-weight: 800; font-size: 18px;
+      background: linear-gradient(145deg, #8D72F0, #6045B8);
+      box-shadow: 0 7px 16px rgba(137,128,173,.24);
+    }
+    .brand-name { font-size: 18px; font-weight: 760; letter-spacing: -.6px; }
+    .brand-name span { color: var(--primary); }
+    .nav-label { color: var(--muted); font-size: 10px; font-weight: 750; letter-spacing: 1.35px; padding: 0 13px; margin: 5px 0 11px; }
+    .nav-list { display: grid; gap: 5px; }
+    .nav-link {
+      border: 0; width: 100%; display: flex; align-items: center; gap: 13px;
+      color: var(--muted); background: transparent; border-radius: 12px;
+      padding: 11px 13px; text-align: left; cursor: pointer; font-size: 13px; font-weight: 570;
+      transition: .18s ease;
+    }
+    .nav-link:hover { color: var(--text); background: var(--surface); }
+    .nav-link.active { color: var(--primary); background: var(--primary-soft); font-weight: 750; }
+    .nav-icon { width: 19px; text-align: center; font-size: 16px; line-height: 1; }
+    .sidebar-bottom { margin-top: auto; }
+    .upgrade {
+      background: var(--primary-soft); border: 1px solid var(--border);
+      border-radius: 16px; padding: 15px; margin: 12px 4px 17px;
+    }
+    .upgrade-icon { font-size: 20px; margin-bottom: 9px; }
+    .upgrade strong { display: block; font-size: 12px; margin-bottom: 5px; }
+    .upgrade p { color: var(--muted); font-size: 11px; line-height: 1.5; margin: 0 0 12px; }
+    .upgrade a {
+      display: inline-block; border-radius: 9px; padding: 8px 11px;
+      background: var(--primary); color: white; font-size: 11px; font-weight: 700;
+    }
+    [data-theme="dark"] .upgrade a { color: #14121D; }
+    .profile { border-top: 1px solid var(--border); padding: 16px 7px 0; display: flex; align-items: center; gap: 10px; }
+    .avatar { width: 35px; height: 35px; border-radius: 50%; display: grid; place-items: center; background: #E7C9B8; color: #57392D; font-size: 12px; font-weight: 800; flex: 0 0 auto; }
+    .profile-info { min-width: 0; flex: 1; }
+    .profile-info strong { display: block; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .profile-info span { display: block; color: var(--muted); font-size: 10px; margin-top: 3px; }
+    .main { margin-left: 248px; padding: 31px 38px 50px; max-width: 1700px; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 28px; }
+    .mobile-brand { display: none; align-items: center; gap: 9px; font-weight: 760; }
+    .mobile-brand .brand-mark { width: 32px; height: 32px; border-radius: 10px; font-size: 15px; }
+    .breadcrumb { color: var(--muted); font-size: 12px; }
+    .top-actions { display: flex; align-items: center; gap: 10px; }
+    .pill-btn {
+      border: 1px solid var(--border); border-radius: 12px; height: 39px; padding: 0 13px;
+      background: var(--card); color: var(--text); font-size: 11.5px; font-weight: 700;
+      cursor: pointer; white-space: nowrap; transition: .18s ease; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .pill-btn:hover { border-color: var(--primary); color: var(--primary); }
+    .icon-btn {
+      width: 39px; height: 39px; border: 1px solid var(--border); border-radius: 12px;
+      background: var(--card); color: var(--text); display: grid; place-items: center; cursor: pointer; position: relative;
+    }
+    .notification-dot { position: absolute; top: 8px; right: 8px; width: 6px; height: 6px; background: #D98282; border: 1px solid var(--card); border-radius: 50%; }
+    .mobile-menu { display: none; }
+    .welcome { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 25px; flex-wrap: wrap; }
+    .eyebrow { color: var(--primary); font-size: 11px; font-weight: 750; letter-spacing: 1.1px; text-transform: uppercase; margin-bottom: 8px; }
+    h1 { margin: 0; font-size: clamp(25px, 3vw, 34px); letter-spacing: -1.15px; line-height: 1.15; }
+    .welcome p { color: var(--muted); font-size: 13px; margin: 9px 0 0; }
+    .welcome-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .date-pill { color: var(--muted); background: var(--card); border: 1px solid var(--border); padding: 10px 13px; border-radius: 11px; font-size: 11px; white-space: nowrap; font-weight: 600; }
+    .sync-pill { display: inline-flex; align-items: center; gap: 6px; }
+    .sync-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--warning); }
+    .sync-pill.live .sync-dot { background: var(--success); }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 15px; margin-bottom: 18px; }
+    .stat-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow); min-width: 0; }
+    .stat-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .stat-label { color: var(--muted); font-size: 11px; font-weight: 600; }
+    .stat-icon { width: 32px; height: 32px; border-radius: 10px; background: var(--primary-soft); color: var(--primary); display: grid; place-items: center; font-size: 15px; }
+    .stat-value { font-size: 27px; font-weight: 760; letter-spacing: -.9px; margin-top: 12px; }
+    .stat-foot { color: var(--muted); font-size: 10px; margin-top: 5px; }
+    .stat-foot .positive { color: var(--success); font-weight: 700; }
+    .stat-foot .warn { color: var(--warning); font-weight: 700; }
+
+    .analytics-grid {
+      display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(270px, .95fr);
+      gap: 17px; align-items: start; margin-bottom: 18px;
+    }
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); min-width: 0; }
+    .panel-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 15px; flex-wrap: wrap; }
+    .panel-title { font-size: 14px; font-weight: 750; letter-spacing: -.2px; margin: 0; }
+    .panel-subtitle { color: var(--muted); font-size: 10px; margin-top: 4px; }
+    .mock-chart {
+      height: 178px; display: flex; align-items: flex-end; justify-content: space-between;
+      gap: 14px; padding: 14px 6px 0; position: relative;
+    }
+    .mock-col {
+      flex: 1; height: 100%; display: flex; flex-direction: column;
+      justify-content: flex-end; align-items: center; gap: 6px; position: relative; cursor: pointer;
+    }
+    .mock-val { font-size: 10.5px; font-weight: 750; color: var(--text); }
+    .mock-track {
+      width: min(40px, 100%); height: 118px; background: var(--surface);
+      border-radius: 10px; display: flex; align-items: flex-end; overflow: hidden;
+      border: 1px solid transparent; transition: border-color .2s;
+    }
+    .mock-col:hover .mock-track { border-color: var(--primary); }
+    .mock-bar {
+      width: 100%; border-radius: 9px; background: #B8A9F0;
+      min-height: 8px; transition: height .4s cubic-bezier(.2,.8,.2,1), background .2s;
+    }
+    .mock-bar.latest { background: var(--primary); }
+    .mock-col:hover .mock-bar { filter: brightness(1.06); }
+    .mock-label { font-size: 10px; color: var(--muted); font-weight: 600; text-align: center; }
+    .mock-tooltip {
+      position: absolute; bottom: calc(100% - 8px); left: 50%; transform: translateX(-50%) translateY(4px);
+      background: var(--text); color: var(--card); font-size: 10px; font-weight: 650;
+      padding: 5px 8px; border-radius: 7px; white-space: nowrap; pointer-events: none;
+      opacity: 0; transition: opacity .18s, transform .18s; z-index: 10;
+    }
+    .mock-col:hover .mock-tooltip,
+    .mock-col:focus-within .mock-tooltip { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .empty-state {
+      width: 100%; height: 100%; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; text-align: center;
+      background: var(--surface); border: 1px dashed var(--border); border-radius: 14px;
+      padding: 18px; gap: 6px;
+    }
+    .empty-state strong { font-size: 12.5px; }
+    .empty-state span { font-size: 11px; color: var(--muted); }
+
+    .controls-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .filter-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+    .filter-pill {
+      border: 1px solid var(--border); background: var(--surface); color: var(--muted);
+      border-radius: 999px; padding: 6px 11px; font-size: 11px; font-weight: 650; cursor: pointer;
+      transition: .16s ease;
+    }
+    .filter-pill:hover { color: var(--text); }
+    .filter-pill.active {
+      background: var(--primary-soft); color: var(--primary); border-color: var(--primary); font-weight: 750;
+    }
+    .sort-select {
+      border: 1px solid var(--border); background: var(--surface); color: var(--text);
+      border-radius: 999px; padding: 6px 11px; font-size: 11px; font-weight: 650; cursor: pointer; outline: none;
+    }
+    .sort-select:focus { border-color: var(--primary); }
+
+    .breakdown-list { display: grid; gap: 12px; }
+    .breakdown-row {
+      padding: 12px 14px; border-radius: 14px; background: var(--surface);
+      border: 1px solid var(--border); transition: border-color .18s ease;
+    }
+    .breakdown-row:hover { border-color: color-mix(in srgb, var(--primary) 45%, var(--border)); }
+    .breakdown-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; }
+    .breakdown-top strong { font-size: 12.5px; }
+    .breakdown-meta { font-size: 10.5px; color: var(--muted); margin-top: 2px; }
+    .acc-pill { font-size: 11px; font-weight: 750; padding: 3px 9px; border-radius: 8px; white-space: nowrap; }
+    .acc-good { color: var(--success); background: color-mix(in srgb, var(--success) 14%, transparent); }
+    .acc-mid { color: var(--warning); background: color-mix(in srgb, var(--warning) 14%, transparent); }
+    .acc-low { color: var(--danger); background: color-mix(in srgb, var(--danger) 14%, transparent); }
+    .mini-track { height: 6px; background: var(--card); border-radius: 999px; overflow: hidden; }
+    .mini-fill { height: 100%; background: var(--primary); border-radius: 999px; transition: width .35s ease; }
+    .mini-fill.low { background: var(--danger); }
+    .mini-fill.mid { background: var(--warning); }
+    .mini-fill.good { background: var(--success); }
+
+    .tip-list { display: grid; gap: 10px; }
+    .tip-card {
+      padding: 13px 14px; border-radius: 14px; background: var(--surface);
+      border: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .tip-card strong { display: block; font-size: 12px; }
+    .tip-card span { display: block; font-size: 10.5px; color: var(--muted); margin-top: 3px; line-height: 1.4; }
+    .btn-soft {
+      border: 0; border-radius: 10px; padding: 8px 12px; background: var(--primary-soft);
+      color: var(--primary); font-size: 11px; font-weight: 750; white-space: nowrap; cursor: pointer;
+    }
+    .btn-soft:hover { filter: brightness(.97); }
+
+    .toast { position: fixed; bottom: 22px; left: 50%; transform: translate(-50%, 20px); background: var(--text); color: var(--card); padding: 11px 16px; border-radius: 11px; font-size: 12px; opacity: 0; pointer-events: none; transition: .25s; z-index: 60; box-shadow: var(--shadow); }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    .overlay { display: none; }
+    @media (min-width: 1450px) { .main { margin-left: 265px; padding-left: 48px; padding-right: 48px; } .sidebar { width: 265px; } }
+    @media (max-width: 1100px) {
+      .main { padding: 27px 25px 42px; }
+      .sidebar { width: 225px; }
+      .main { margin-left: 225px; }
+      .stats-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+      .analytics-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 800px) {
+      .sidebar { transform: translateX(-100%); width: 270px; box-shadow: 15px 0 40px rgba(0,0,0,.12); }
+      .sidebar.open { transform: translateX(0); }
+      .overlay.show { display: block; position: fixed; inset: 0; background: rgba(14,12,22,.38); z-index: 20; }
+      .main { margin-left: 0; padding: 19px 20px 100px; }
+      .mobile-menu { display: grid; }
+      .mobile-brand { display: flex; }
+      .breadcrumb { display: none; }
+      .topbar { margin-bottom: 24px; }
+    }
+    @media (max-width: 540px) {
+      .main { padding: 14px 14px 90px; }
+      .topbar { margin-bottom: 22px; }
+      .top-actions { gap: 7px; }
+      .icon-btn { width: 36px; height: 36px; border-radius: 11px; }
+      .pill-btn { height: 36px; padding: 0 10px; font-size: 11px; }
+      .welcome { display: block; margin-bottom: 20px; }
+      h1 { font-size: 27px; }
+      .welcome p { max-width: 270px; line-height: 1.5; font-size: 12px; }
+      .welcome-badges { margin-top: 13px; }
+      .date-pill { padding: 8px 10px; }
+      .stats-grid { gap: 9px; margin-bottom: 12px; }
+      .stat-card { padding: 13px; border-radius: 16px; }
+      .stat-label { font-size: 10px; }
+      .stat-icon { width: 29px; height: 29px; font-size: 13px; }
+      .stat-value { font-size: 24px; margin-top: 9px; }
+      .stat-foot { font-size: 9px; line-height: 1.4; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; } }
+  </style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand"><div class="brand-mark">P</div><div class="brand-name">Prep<span>Space</span></div></div>
+    <div class="nav-label">LEARN</div>
+    <nav class="nav-list" aria-label="Main navigation">
+      <a class="nav-link" href="index.html"><span class="nav-icon">⌂</span>Overview</a>
+      <a class="nav-link" href="explore-exams.html"><span class="nav-icon">⌕</span>Explore Exams</a>
+      <a class="nav-link" href="practice.html"><span class="nav-icon">✎</span>Practice</a>
+      <a class="nav-link" href="mock-tests.html"><span class="nav-icon">◷</span>Mock Tests</a>
+      <a class="nav-link" href="previous-papers.html"><span class="nav-icon">▧</span>Previous Papers</a>
+      <a class="nav-link" href="study-planner.html"><span class="nav-icon">▦</span>Study Planner</a>
+      <a class="nav-link active" href="analytics.html"><span class="nav-icon">▥</span>Analytics</a>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="nav-label">PREFERENCES</div>
+      <a class="nav-link" href="settings.html"><span class="nav-icon">⚙</span>Settings</a>
+      <div class="upgrade">
+        <div class="upgrade-icon">✦</div>
+        <strong>Make every session count</strong>
+        <p>Build a consistent routine and keep your preparation on track.</p>
+        <a href="mock-tests.html">Take a mock test</a>
+      </div>
+      <a class="profile" href="index.html" title="Manage account on Overview">
+        <div class="avatar" id="sidebarAvatar">GS</div>
+        <div class="profile-info">
+          <strong id="sidebarUserName">Guest Learner</strong>
+          <span id="sidebarUserStatus">Local session</span>
+        </div>
+        <span style="color:var(--muted)">···</span>
+      </a>
+    </div>
+  </aside>
+  <div class="overlay" id="overlay"></div>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="mobile-brand"><button class="icon-btn mobile-menu" id="menuButton" aria-label="Open menu">☰</button><div class="brand-mark">P</div><span>PrepSpace</span></div>
+      <div class="breadcrumb">Workspace <span style="padding:0 7px;color:var(--border)">/</span> <strong style="color:var(--text)">Analytics</strong></div>
+      <div class="top-actions">
+        <button type="button" class="pill-btn" id="exportReportBtn" title="Download analytics JSON report">↓ Export Report</button>
+        <button class="icon-btn" id="themeButton" aria-label="Toggle dark mode" title="Toggle theme">☾</button>
+        <button class="icon-btn" id="notificationButton" aria-label="Notifications" title="Notifications">♧<i class="notification-dot"></i></button>
+      </div>
+    </header>
+
+    <section class="welcome">
+      <div>
+        <div class="eyebrow">RRB CLERK PRELIMS · PERFORMANCE INSIGHTS</div>
+        <h1>Analytics <span aria-hidden="true">▥</span></h1>
+        <p>Track mock score trends, sectional accuracy, and pace per question across Reasoning and Quant.</p>
+      </div>
+      <div class="welcome-badges">
+        <div class="date-pill sync-pill" id="syncStatusBadge"><i class="sync-dot"></i><span>Local Data</span></div>
+        <div class="date-pill" id="bestMockBadge">Best Mock Score: —</div>
+      </div>
+    </section>
+
+    <section class="stats-grid" aria-label="Key analytics metrics">
+      <article class="stat-card">
+        <div class="stat-top"><span class="stat-label">Reasoning accuracy</span><span class="stat-icon">⌘</span></div>
+        <div class="stat-value" id="reasoningAccVal">—</div>
+        <div class="stat-foot" id="reasoningAccFoot">Computed from Reasoning topics</div>
+      </article>
+      <article class="stat-card">
+        <div class="stat-top"><span class="stat-label">Numerical accuracy</span><span class="stat-icon">∑</span></div>
+        <div class="stat-value" id="numericalAccVal">—</div>
+        <div class="stat-foot" id="numericalAccFoot">Computed from Quant topics</div>
+      </article>
+      <article class="stat-card">
+        <div class="stat-top"><span class="stat-label">Avg pace / question</span><span class="stat-icon">◷</span></div>
+        <div class="stat-value" id="avgPaceVal">—</div>
+        <div class="stat-foot">Target for 80 Qs in 45m: ~33s</div>
+      </article>
+      <article class="stat-card">
+        <div class="stat-top"><span class="stat-label">Mocks given</span><span class="stat-icon">▤</span></div>
+        <div class="stat-value" id="mocksGivenVal">0</div>
+        <div class="stat-foot" id="mocksGivenFoot">Completed mock tests</div>
+      </article>
+    </section>
+
+    <div class="analytics-grid">
+      <div style="display:grid;gap:17px;">
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Mock Score Progression</h2>
+              <div class="panel-subtitle">Net score out of 80 after +1 / -0.25 marking</div>
+            </div>
+            <span style="font-size:11px;font-weight:700;color:var(--success);" id="trendGainBadge">—</span>
+          </div>
+          <div class="mock-chart" id="mockTrendChart" role="img" aria-label="Mock test score progression"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Topic-Wise Accuracy</h2>
+              <div class="panel-subtitle">Filter by section or sort to spot high-ROI drills</div>
+            </div>
+            <div class="controls-row">
+              <div class="filter-pills" id="topicSectionFilter">
+                <button class="filter-pill active" data-sec="All">All</button>
+                <button class="filter-pill" data-sec="Reasoning Ability">Reasoning</button>
+                <button class="filter-pill" data-sec="Numerical Ability">Numerical</button>
+              </div>
+              <select class="sort-select" id="topicSortSelect" aria-label="Sort topics">
+                <option value="acc-asc">Weakest First</option>
+                <option value="acc-desc">Strongest First</option>
+                <option value="pace-desc">Slowest Pace</option>
+              </select>
+            </div>
+          </div>
+          <div class="breakdown-list" id="topicBreakdownList"></div>
+        </section>
+      </div>
+
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">Actionable Focus Areas</h2>
+            <div class="panel-subtitle">Auto-ranked from your lowest accuracy topics</div>
+          </div>
+        </div>
+        <div class="tip-list" id="actionableFocusList"></div>
+      </section>
+    </div>
+  </main>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+  const API_BASE = 'http://127.0.0.1:8000';
+
+  const root = document.documentElement;
+  const themeButton = document.getElementById('themeButton');
+  const sidebar = document.getElementById('sidebar');
+  const overlay = document.getElementById('overlay');
+  const toast = document.getElementById('toast');
+  let toastTimer;
+
+  const savedTheme = localStorage.getItem('prepspace-theme');
+  if (savedTheme === 'dark') root.setAttribute('data-theme', 'dark');
+  updateThemeIcon();
+
+  function updateThemeIcon() {
+    const dark = root.getAttribute('data-theme') === 'dark';
+    themeButton.textContent = dark ? '☀' : '☾';
+    themeButton.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
+  }
+  themeButton.addEventListener('click', () => {
+    const dark = root.getAttribute('data-theme') === 'dark';
+    if (dark) root.removeAttribute('data-theme');
+    else root.setAttribute('data-theme', 'dark');
+    localStorage.setItem('prepspace-theme', dark ? 'light' : 'dark');
+    updateThemeIcon();
+  });
+
+  function showToast(message) {
+    toast.textContent = message;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 2400);
+  }
+
+  document.getElementById('menuButton').addEventListener('click', () => {
+    sidebar.classList.add('open');
+    overlay.classList.add('show');
+  });
+  function closeMenu() {
+    sidebar.classList.remove('open');
+    overlay.classList.remove('show');
+  }
+  overlay.addEventListener('click', closeMenu);
+
+  document.getElementById('notificationButton').addEventListener('click', () =>
+    showToast('You’re all caught up — no new notifications.')
+  );
+
+  function getActiveUser() {
+    try {
+      const saved = JSON.parse(localStorage.getItem('prepspace-user') || 'null');
+      if (saved && (saved.username || saved.email || saved.name)) return saved;
+    } catch (_) {}
+    return null;
+  }
+
+  function getUserKeySuffix() {
+    const user = getActiveUser();
+    const keySource = user && (user.username || user.email || user.id || user.name);
+    if (!keySource) return '_guest';
+    return '_' + encodeURIComponent(String(keySource).trim().toLowerCase());
+  }
+
+  // Sync logged-in user profile in sidebar
+  (() => {
+    const saved = getActiveUser();
+    if (saved && saved.name) {
+      const parts = saved.name.trim().split(/[\s@._-]+/).filter(Boolean);
+      const initials = parts.length > 1
+        ? (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
+        : (parts[0] || 'PS').slice(0, 2).toUpperCase();
+      document.getElementById('sidebarUserName').textContent = saved.name;
+      document.getElementById('sidebarUserStatus').textContent = saved.username ? `@${saved.username}` : 'Signed in';
+      document.getElementById('sidebarAvatar').textContent = initials;
+    }
+  })();
+
+  // =========================================
+  // PER-USER ANALYTICS DATA & RENDERING
+  // =========================================
+  // Zero-state template: every topic starts at 0 attempts until the user really practises it.
+  const baselineTopics = [
+    { topic: 'Inequality & Syllogism', section: 'Reasoning Ability', accuracy: 0, avgSec: 0 },
+    { topic: 'Circular Seating & Puzzles', section: 'Reasoning Ability', accuracy: 0, avgSec: 0 },
+    { topic: 'Simplification & Approximation', section: 'Numerical Ability', accuracy: 0, avgSec: 0 },
+    { topic: 'Wrong Number Series', section: 'Numerical Ability', accuracy: 0, avgSec: 0 },
+    { topic: 'Quadratic & Tabular DI', section: 'Numerical Ability', accuracy: 0, avgSec: 0 }
+  ];
+
+  let mockHistory = [];
+  let topicAccuracyData = [];
+  let completedMocksCount = 0;
+  let serverBestScore = null;      // set only when the server's data is being shown
+  let usingServerData = false;
+  let selectedSection = 'All';
+  let selectedSort = 'acc-asc';
+
+  function parseSec(val) {
+    if (typeof val === 'number' && !Number.isNaN(val)) return val;
+    const num = parseFloat(String(val || '0').replace(/[^\d.]/g, ''));
+    return Number.isNaN(num) ? 0 : num;
+  }
+
+  function escapeHtml(str) {
+    return String(str || '').replace(/[&<>"']/g, ch => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[ch]));
+  }
+
+  // "RRB Prelims Mock #01" -> "Mock #01", long titles are shortened with an ellipsis
+  function tidyLabel(title, fallback) {
+    const t = String(title || '').replace(/^RRB\s+(Clerk\s+)?Prelims\s*(Full\s*)?/i, '').trim() || fallback;
+    return t.length > 12 ? t.slice(0, 11) + '…' : t;
+  }
+
+  // Local (this browser) data for the logged-in user ONLY. No demo numbers, ever.
+  function applyUserStorageData() {
+    const suffix = getUserKeySuffix();
+    usingServerData = false;
+    serverBestScore = null;
+
+    let userMocks = [];
+    try {
+      const raw = JSON.parse(localStorage.getItem(`prepspace-mock-history${suffix}`) || '[]');
+      if (Array.isArray(raw)) {
+        userMocks = raw.map((item, idx) => ({
+          label: item.label || `Mock #${idx + 1}`,
+          score: Number(item.score || 0),
+          date: item.submittedAt || null
+        }));
+      }
+    } catch (_) {}
+
+    mockHistory = userMocks.slice(-6);
+    completedMocksCount = userMocks.length;
+
+    let userTopics = [];
+    try {
+      const rawTopics = JSON.parse(localStorage.getItem(`prepspace-topic-analytics${suffix}`) || '{}');
+      if (Array.isArray(rawTopics)) {
+        userTopics = rawTopics;
+      } else if (rawTopics && typeof rawTopics === 'object') {
+        userTopics = Object.keys(rawTopics).map(k => ({
+          topic: rawTopics[k].topic || k,
+          section: rawTopics[k].section || 'Reasoning Ability',
+          accuracy: Number(rawTopics[k].accuracy ?? 0),
+          avgSec: parseSec(rawTopics[k].avgSec)
+        }));
+      }
+    } catch (_) {}
+
+    topicAccuracyData = userTopics.length > 0 ? userTopics : baselineTopics.map(t => ({ ...t }));
+  }
+
+  function updateKPIStats() {
+    const hasTopicsWithData = topicAccuracyData.some(t => Number(t.accuracy) > 0 || parseSec(t.avgSec) > 0);
+    const reasoningTopics = topicAccuracyData.filter(t => t.section === 'Reasoning Ability');
+    const numericalTopics = topicAccuracyData.filter(t => t.section === 'Numerical Ability');
+
+    const avg = arr => arr.length
+      ? Math.round(arr.reduce((sum, item) => sum + Number(item.accuracy || 0), 0) / arr.length)
+      : 0;
+
+    const rAcc = avg(reasoningTopics);
+    const nAcc = avg(numericalTopics);
+    const avgPace = hasTopicsWithData && topicAccuracyData.length
+      ? Math.round(topicAccuracyData.reduce((sum, item) => sum + parseSec(item.avgSec), 0) / topicAccuracyData.length)
+      : 0;
+
+    document.getElementById('reasoningAccVal').innerHTML = hasTopicsWithData
+      ? `${rAcc}<span style="font-size:16px">%</span>`
+      : `—`;
+    document.getElementById('reasoningAccFoot').innerHTML = hasTopicsWithData
+      ? (rAcc >= 80
+          ? `<span class="positive">Strong zone</span> across ${reasoningTopics.length} topics`
+          : `<span class="warn">Needs review</span> in puzzles`)
+      : 'Complete practice or mocks to calculate';
+
+    document.getElementById('numericalAccVal').innerHTML = hasTopicsWithData
+      ? `${nAcc}<span style="font-size:16px">%</span>`
+      : `—`;
+    document.getElementById('numericalAccFoot').innerHTML = hasTopicsWithData
+      ? (nAcc >= 80
+          ? `<span class="positive">On target</span> across ${numericalTopics.length} topics`
+          : `<span class="warn">Watch -0.25</span> on wrong series`)
+      : 'Complete practice or mocks to calculate';
+
+    document.getElementById('avgPaceVal').innerHTML = avgPace > 0
+      ? `${avgPace}<span style="font-size:16px">s</span>`
+      : `—`;
+
+    const latest = mockHistory[mockHistory.length - 1];
+    document.getElementById('mocksGivenVal').textContent = completedMocksCount;
+    document.getElementById('mocksGivenFoot').innerHTML = latest
+      ? `Latest score: <span class="positive">${Number(latest.score).toFixed(2)}</span> / 80`
+      : 'No mocks attempted yet';
+  }
+
+  function refreshHeaderAndTrend() {
+    const suffix = getUserKeySuffix();
+    const storedBest = Number(localStorage.getItem(`prepspace-best-mock${suffix}`) || 0);
+    const highestMock = usingServerData && serverBestScore !== null
+      ? serverBestScore
+      : Math.max(storedBest, ...mockHistory.map(m => Number(m.score || 0)));
+    const badge = document.getElementById('trendGainBadge');
+
+    if (completedMocksCount === 0 || mockHistory.length === 0) {
+      document.getElementById('bestMockBadge').textContent = 'Best Mock Score: —';
+      badge.textContent = '0 mocks given';
+      badge.style.color = 'var(--muted)';
+      return;
+    }
+
+    document.getElementById('bestMockBadge').textContent = `Best Mock Score: ${highestMock.toFixed(2)} / 80`;
+
+    if (mockHistory.length >= 2) {
+      const diff = Number((mockHistory[mockHistory.length - 1].score - mockHistory[0].score).toFixed(2));
+      const sign = diff >= 0 ? '+' : '';
+      badge.textContent = `${diff >= 0 ? '↗' : '↘'} ${sign}${diff.toFixed(2)} pts span`;
+      badge.style.color = diff >= 0 ? 'var(--success)' : 'var(--danger)';
+    } else {
+      badge.textContent = `Latest: ${Number(mockHistory[0].score).toFixed(2)} / 80`;
+      badge.style.color = 'var(--success)';
+    }
+  }
+
+  function renderMockTrendChart() {
+    const container = document.getElementById('mockTrendChart');
+    if (!mockHistory.length) {
+      container.innerHTML = `
+        <div class="empty-state">
+          <strong>${getActiveUser() ? 'No mock attempts yet for this account' : 'Log in to see your analytics'}</strong>
+          <span>${getActiveUser() ? 'Take your first RRB Clerk Prelims mock to start tracking score progression.' : 'Analytics are saved per account. Log in from the Overview page first.'}</span>
+        </div>
+      `;
+      return;
+    }
+
+    const maxScore = 80;
+    container.innerHTML = mockHistory.map((item, idx) => {
+      const safeScore = Math.max(0, Number(item.score || 0));
+      const pct = Math.max(8, Math.min(100, Math.round((safeScore / maxScore) * 100)));
+      const rawPct = ((safeScore / maxScore) * 100).toFixed(1);
+      const isLatest = idx === mockHistory.length - 1;
+      return `
+        <div class="mock-col" tabindex="0" aria-label="${escapeHtml(item.label)}: ${safeScore.toFixed(2)} out of 80">
+          <div class="mock-tooltip">${escapeHtml(item.label)} · ${safeScore.toFixed(2)}/80 (${rawPct}%)${item.date ? ' · ' + escapeHtml(new Date(item.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })) : ''}</div>
+          <span class="mock-val">${safeScore.toFixed(2)}</span>
+          <div class="mock-track">
+            <div class="mock-bar ${isLatest ? 'latest' : ''}" style="height:${pct}%"></div>
+          </div>
+          <span class="mock-label">${escapeHtml(item.label)}</span>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function renderTopicBreakdown() {
+    const list = document.getElementById('topicBreakdownList');
+    const filtered = topicAccuracyData
+      .filter(t => selectedSection === 'All' || t.section === selectedSection)
+      .sort((a, b) => {
+        if (selectedSort === 'acc-desc') return Number(b.accuracy) - Number(a.accuracy);
+        if (selectedSort === 'pace-desc') return parseSec(b.avgSec) - parseSec(a.avgSec);
+        return Number(a.accuracy) - Number(b.accuracy);
+      });
+
+    list.innerHTML = filtered.map(item => {
+      const acc = Math.max(0, Math.min(100, Number(item.accuracy || 0)));
+      const secNum = parseSec(item.avgSec);
+      const hasAttempted = acc > 0 || secNum > 0;
+      let badgeCls = 'acc-good';
+      let fillCls = 'good';
+      if (!hasAttempted) { badgeCls = 'acc-mid'; fillCls = 'mid'; }
+      else if (acc < 75) { badgeCls = 'acc-low'; fillCls = 'low'; }
+      else if (acc < 84) { badgeCls = 'acc-mid'; fillCls = 'mid'; }
+
+      return `
+        <div class="breakdown-row">
+          <div class="breakdown-top">
+            <div>
+              <strong>${escapeHtml(item.topic)}</strong>
+              <div class="breakdown-meta">${escapeHtml(item.section)} · ${hasAttempted ? `Avg ${secNum}s/Q` : 'No attempts yet'}</div>
+            </div>
+            <span class="acc-pill ${badgeCls}">${hasAttempted ? `${acc}%` : '—'}</span>
+          </div>
+          <div class="mini-track"><div class="mini-fill ${fillCls}" style="width:${hasAttempted ? acc : 0}%"></div></div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function renderActionableFocus() {
+    const container = document.getElementById('actionableFocusList');
+    const weakest = [...topicAccuracyData]
+      .sort((a, b) => Number(a.accuracy) - Number(b.accuracy))
+      .slice(0, 2);
+
+    const cards = weakest.map(item => {
+      const secNum = parseSec(item.avgSec);
+      const hasAttempted = Number(item.accuracy) > 0 || secNum > 0;
+      const tipNote = !hasAttempted
+        ? `Not attempted yet · Start a quick drill to establish baseline`
+        : (secNum > 40
+            ? `${item.accuracy}% accuracy · Avg ${secNum}s/Q — work on elimination speed`
+            : `${item.accuracy}% accuracy · Spotter traps costing -0.25 marks`);
+      return `
+        <div class="tip-card">
+          <div>
+            <strong>${escapeHtml(item.topic)}</strong>
+            <span>${escapeHtml(tipNote)}</span>
+          </div>
+          <a class="btn-soft" href="practice.html">Drill →</a>
+        </div>
+      `;
+    });
+
+    cards.push(`
+      <div class="tip-card">
+        <div>
+          <strong>45-Min Full Mock Pace</strong>
+          <span>Skip puzzles taking &gt; 90s on first pass to protect attempts</span>
+        </div>
+        <a class="btn-soft" href="mock-tests.html">Mock →</a>
+      </div>
+    `);
+
+    container.innerHTML = cards.join('');
+  }
+
+  async function loadAnalyticsFromBackend() {
+    const syncBadge = document.getElementById('syncStatusBadge');
+    const user = getActiveUser();
+
+    // Only a logged-in user with a username has server-side analytics.
+    if (user && user.username) {
+      try {
+        const res = await fetch(
+          `${API_BASE}/api/analytics/summary?user=${encodeURIComponent(user.username)}`,
+          { signal: AbortSignal.timeout(2500) }
+        );
+        if (!res.ok) throw new Error('Analytics fetch failed');
+        const data = await res.json();
+
+        if (data.user_found) {
+          // The server knows this account: its numbers are the truth (including a clean 0 for new accounts).
+          usingServerData = true;
+          serverBestScore = data.best_score === null || data.best_score === undefined ? null : Number(data.best_score);
+          completedMocksCount = Number(data.total_mocks || 0);
+
+          mockHistory = [...(data.recent_attempts || [])].reverse().slice(-6).map((a, idx) => ({
+            label: tidyLabel(a.title, `Mock #${idx + 1}`),
+            score: Number(a.score || 0),
+            date: a.submitted_at ? String(a.submitted_at).replace(/(Z)?$/, 'Z') : null
+          }));
+
+          topicAccuracyData = Array.isArray(data.topic_stats) && data.topic_stats.length > 0
+            ? data.topic_stats.map(t => ({
+                topic: t.topic,
+                section: t.section || 'Reasoning Ability',
+                accuracy: Math.round(Number(t.accuracy || 0)),
+                avgSec: Math.round(Number(t.avg_sec || 0))
+              }))
+            : baselineTopics.map(t => ({ ...t }));
+
+          syncBadge.classList.add('live');
+          syncBadge.querySelector('span').textContent = 'Live API Synced';
+        } else {
+          // Server is up but doesn't have this account yet (created offline) → keep this browser's data.
+          syncBadge.classList.remove('live');
+          syncBadge.querySelector('span').textContent = 'Local Data (not synced yet)';
+        }
+      } catch (_) {
+        syncBadge.classList.remove('live');
+        syncBadge.querySelector('span').textContent = 'Offline · Local Data';
+      }
+    } else {
+      syncBadge.classList.remove('live');
+      syncBadge.querySelector('span').textContent = 'Not logged in';
+    }
+
+    updateKPIStats();
+    refreshHeaderAndTrend();
+    renderMockTrendChart();
+    renderTopicBreakdown();
+    renderActionableFocus();
+  }
+
+  document.getElementById('topicSectionFilter').addEventListener('click', (e) => {
+    const pill = e.target.closest('.filter-pill');
+    if (!pill) return;
+    selectedSection = pill.dataset.sec;
+    document.querySelectorAll('#topicSectionFilter .filter-pill').forEach(b => b.classList.toggle('active', b === pill));
+    renderTopicBreakdown();
+  });
+
+  document.getElementById('topicSortSelect').addEventListener('change', (e) => {
+    selectedSort = e.target.value;
+    renderTopicBreakdown();
+  });
+
+  document.getElementById('exportReportBtn').addEventListener('click', () => {
+    const activeUser = getActiveUser();
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      user: activeUser ? (activeUser.username || activeUser.name) : 'guest',
+      mocksGiven: completedMocksCount,
+      mockHistory,
+      topicAccuracyData
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `prepspace-analytics-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('Analytics report downloaded');
+  });
+
+  applyUserStorageData();
+  updateKPIStats();
+  refreshHeaderAndTrend();
+  renderMockTrendChart();
+  renderTopicBreakdown();
+  renderActionableFocus();
+  loadAnalyticsFromBackend();
+</script>
+</body>
+</html>

@@ -1,0 +1,1273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#F2F0F7" />
+  <title>PrepSpace — Overview</title>
+  <style>
+    :root {
+      --bg: #F8F8FC;
+      --sidebar: #FFFFFF;
+      --card: #FFFFFF;
+      --primary: #7567A8;
+      --primary-soft: #EEE9FF;
+      --text: #252438;
+      --muted: #68677B;
+      --border: #E7E6EF;
+      --surface: #F5F5FA;
+      --success: #43866D;
+      --warning: #B87932;
+      --danger: #C24C4C;
+      --shadow: 0 8px 24px rgba(43, 36, 76, .065);
+      --radius: 20px;
+    }
+    [data-theme="dark"] {
+      --bg: #14121D;
+      --sidebar: #1D1A29;
+      --card: #282536;
+      --primary: #B7A7FF;
+      --primary-soft: #3A3158;
+      --text: #FAF8FF;
+      --muted: #C2BDCF;
+      --border: #4A455B;
+      --surface: #302C3D;
+      --success: #80BDA2;
+      --warning: #E0AE72;
+      --danger: #EB8686;
+      --shadow: 0 12px 32px rgba(0, 0, 0, .24);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      transition: background .2s, color .2s;
+    }
+    body.modal-open,
+    body.auth-locked { overflow: hidden; }
+
+    /* Blur & lock full site until authenticated */
+    body.auth-locked .app {
+      filter: blur(11px) saturate(0.75);
+      pointer-events: none;
+      user-select: none;
+    }
+    body.auth-locked .auth-close {
+      display: none;
+    }
+
+    button { font: inherit; }
+    a { text-decoration: none; color: inherit; }
+    .app { min-height: 100vh; transition: filter .25s ease; }
+    .sidebar {
+      position: fixed; inset: 0 auto 0 0; width: 248px; z-index: 30;
+      background: var(--sidebar); border-right: 1px solid var(--border);
+      padding: 27px 17px 20px; display: flex; flex-direction: column;
+      transition: transform .25s ease, background .2s;
+    }
+    .brand { display: flex; align-items: center; gap: 11px; padding: 0 11px 31px; }
+    .brand-mark {
+      width: 39px; height: 39px; border-radius: 13px; display: grid; place-items: center;
+      color: white; font-weight: 800; font-size: 18px;
+      background: linear-gradient(145deg, #8D72F0, #6045B8);
+      box-shadow: 0 7px 16px rgba(137,128,173,.24);
+    }
+    .brand-name { font-size: 18px; font-weight: 760; letter-spacing: -.6px; }
+    .brand-name span { color: var(--primary); }
+    .nav-label { color: var(--muted); font-size: 10px; font-weight: 750; letter-spacing: 1.35px; padding: 0 13px; margin: 5px 0 11px; }
+    .nav-list { display: grid; gap: 5px; }
+    .nav-link {
+      border: 0; width: 100%; display: flex; align-items: center; gap: 13px;
+      color: var(--muted); background: transparent; border-radius: 12px;
+      padding: 11px 13px; text-align: left; cursor: pointer; font-size: 13px; font-weight: 570;
+      transition: .18s ease;
+    }
+    .nav-link:hover { color: var(--text); background: var(--surface); }
+    .nav-link.active { color: var(--primary); background: var(--primary-soft); font-weight: 750; }
+    .nav-icon { width: 19px; text-align: center; font-size: 16px; line-height: 1; }
+    .sidebar-bottom { margin-top: auto; }
+    .upgrade {
+      background: var(--primary-soft); border: 1px solid var(--border);
+      border-radius: 16px; padding: 15px; margin: 12px 4px 17px;
+    }
+    .upgrade-icon { font-size: 20px; margin-bottom: 9px; }
+    .upgrade strong { display: block; font-size: 12px; margin-bottom: 5px; }
+    .upgrade p { color: var(--muted); font-size: 11px; line-height: 1.5; margin: 0 0 12px; }
+    .upgrade a {
+      display: inline-block; border-radius: 9px; padding: 8px 11px;
+      background: var(--primary); color: white; font-size: 11px; font-weight: 700;
+    }
+    [data-theme="dark"] .upgrade a { color: #14121D; }
+    .profile {
+      border: 0; background: transparent; width: 100%; text-align: left; cursor: pointer;
+      border-top: 1px solid var(--border); padding: 16px 7px 0; display: flex; align-items: center; gap: 10px;
+      color: var(--text); border-radius: 12px;
+    }
+    .profile:hover { background: var(--surface); }
+    .avatar { width: 35px; height: 35px; border-radius: 50%; display: grid; place-items: center; background: #E7C9B8; color: #57392D; font-size: 12px; font-weight: 800; flex: 0 0 auto; }
+    .profile-info { min-width: 0; flex: 1; }
+    .profile-info strong { display: block; font-size: 12px; }
+    .profile-info span { display: block; color: var(--muted); font-size: 10px; margin-top: 3px; }
+    .main { margin-left: 248px; padding: 31px 38px 50px; max-width: 1700px; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 28px; }
+    .mobile-brand { display: none; align-items: center; gap: 9px; font-weight: 760; }
+    .mobile-brand .brand-mark { width: 32px; height: 32px; border-radius: 10px; font-size: 15px; }
+    .breadcrumb { color: var(--muted); font-size: 12px; }
+    .top-actions { display: flex; align-items: center; gap: 10px; }
+    .auth-pill-btn {
+      border: 1px solid var(--border); border-radius: 12px; height: 39px; padding: 0 14px;
+      background: var(--primary-soft); color: var(--primary); font-size: 12px; font-weight: 750;
+      cursor: pointer; white-space: nowrap; transition: .18s ease;
+    }
+    .auth-pill-btn:hover { border-color: var(--primary); }
+    .icon-btn {
+      width: 39px; height: 39px; border: 1px solid var(--border); border-radius: 12px;
+      background: var(--card); color: var(--text); display: grid; place-items: center; cursor: pointer; position: relative;
+    }
+    .notification-dot { position: absolute; top: 8px; right: 8px; width: 6px; height: 6px; background: #D98282; border: 1px solid var(--card); border-radius: 50%; }
+    .mobile-menu { display: none; }
+    .welcome { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 25px; }
+    .eyebrow { color: var(--primary); font-size: 11px; font-weight: 750; letter-spacing: 1.1px; text-transform: uppercase; margin-bottom: 8px; }
+    h1 { margin: 0; font-size: clamp(25px, 3vw, 34px); letter-spacing: -1.15px; line-height: 1.15; }
+    .welcome p { color: var(--muted); font-size: 13px; margin: 9px 0 0; }
+    .date-pill { color: var(--muted); background: var(--card); border: 1px solid var(--border); padding: 10px 13px; border-radius: 11px; font-size: 11px; white-space: nowrap; }
+    .stats-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 15px; margin-bottom: 17px; }
+    .stat-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow); min-width: 0; }
+    .stat-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .stat-label { color: var(--muted); font-size: 11px; font-weight: 600; }
+    .stat-icon { width: 32px; height: 32px; border-radius: 10px; background: var(--primary-soft); color: var(--primary); display: grid; place-items: center; font-size: 15px; }
+    .stat-value { font-size: 27px; font-weight: 760; letter-spacing: -.9px; margin-top: 12px; }
+    .stat-foot { color: var(--muted); font-size: 10px; margin-top: 5px; }
+    .stat-foot .positive { color: var(--success); font-weight: 700; }
+    .content-grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(270px, .9fr); gap: 17px; align-items: start; }
+    .left-column, .right-column { display: grid; gap: 17px; min-width: 0; }
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); min-width: 0; }
+    .panel-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 17px; }
+    .panel-title { font-size: 14px; font-weight: 750; letter-spacing: -.2px; margin: 0; }
+    .panel-subtitle { color: var(--muted); font-size: 10px; margin-top: 5px; }
+    .text-link { color: var(--primary); font-size: 10px; font-weight: 750; white-space: nowrap; }
+    .activity-wrap { display: grid; grid-template-columns: 1fr auto; gap: 16px; align-items: center; }
+    .activity-summary strong { display: block; font-size: 23px; letter-spacing: -.6px; }
+    .activity-summary span { color: var(--muted); font-size: 10px; }
+    .chart { height: 132px; display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; padding: 9px 4px 0; }
+    .chart-day { height: 100%; flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 7px; }
+    .bar-track { width: min(27px, 100%); height: 93px; display: flex; align-items: flex-end; background: var(--surface); border-radius: 8px; overflow: hidden; }
+    .bar { width: 100%; border-radius: 8px; background: #B8A9F0; min-height: 5px; transition: height .35s ease; }
+    .bar.today { background: var(--primary); }
+    .chart-day small { color: var(--muted); font-size: 9px; }
+    .topic-list { display: grid; gap: 13px; }
+    .topic { display: flex; align-items: center; gap: 10px; }
+    .topic-symbol { width: 35px; height: 35px; flex: 0 0 auto; border-radius: 11px; background: var(--primary-soft); color: var(--primary); display: grid; place-items: center; font-size: 15px; font-weight: 700; }
+    .topic-info { min-width: 0; flex: 1; }
+    .topic-info strong { font-size: 11px; display: block; }
+    .topic-info span { color: var(--muted); font-size: 9px; display: block; margin-top: 4px; }
+    .topic-score { color: var(--warning); font-size: 10px; font-weight: 750; white-space: nowrap; }
+    .test-list { display: grid; gap: 11px; }
+    .test-item { display: flex; align-items: center; gap: 11px; padding: 10px; border-radius: 13px; background: var(--surface); }
+    .test-date { width: 39px; height: 43px; border-radius: 10px; background: var(--primary-soft); color: var(--primary); display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 0 0 auto; }
+    .test-date strong { font-size: 15px; line-height: 1; }
+    .test-date span { font-size: 8px; font-weight: 750; margin-top: 4px; text-transform: uppercase; }
+    .test-info { min-width: 0; flex: 1; }
+    .test-info strong { font-size: 10px; display: block; }
+    .test-info span { color: var(--muted); font-size: 9px; display: block; margin-top: 4px; }
+    .test-tag { font-size: 8px; font-weight: 750; color: var(--success); background: color-mix(in srgb, var(--success) 13%, transparent); border-radius: 20px; padding: 5px 7px; white-space: nowrap; }
+    .suggestion-card { border: 1px solid var(--border); border-radius: 13px; padding: 12px; display: flex; gap: 10px; align-items: center; }
+    .suggestion-card + .suggestion-card { margin-top: 9px; }
+    .suggestion-card .topic-symbol { width: 32px; height: 32px; }
+    .suggestion-card strong { display: block; font-size: 10px; }
+    .suggestion-card span { display: block; color: var(--muted); font-size: 9px; margin-top: 4px; }
+    .suggestion-card a { margin-left: auto; background: var(--primary-soft); color: var(--primary); border-radius: 8px; padding: 7px 9px; font-size: 9px; font-weight: 750; }
+
+    /* Login & Sign-In Portal Overlay (Larger + Animated) */
+    .auth-panel {
+      position: fixed; inset: 0; z-index: 90; display: none;
+      align-items: center; justify-content: center; padding: 24px;
+      background: rgba(14, 12, 22, 0.56); backdrop-filter: blur(5px);
+    }
+    [data-theme="dark"] .auth-panel { background: rgba(8, 7, 14, 0.72); }
+    .auth-panel.active {
+      display: flex;
+      animation: authPanelFadeIn .28s cubic-bezier(.2,.8,.2,1) both;
+    }
+    .auth-dialog {
+      width: min(520px, 100%);
+      background: var(--card); color: var(--text);
+      border: 1px solid var(--border); border-radius: 26px;
+      padding: 32px 34px;
+      box-shadow: 0 26px 70px rgba(24, 18, 52, 0.28);
+      transform-origin: center;
+      max-height: 92vh; overflow-y: auto;
+    }
+    [data-theme="dark"] .auth-dialog {
+      box-shadow: 0 28px 72px rgba(0, 0, 0, 0.52);
+    }
+    .auth-panel.active .auth-dialog {
+      animation: authDialogReveal .38s cubic-bezier(.18,.89,.32,1.12) both;
+    }
+
+    @keyframes authPanelFadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    @keyframes authDialogReveal {
+      from {
+        opacity: 0;
+        transform: translateY(18px) scale(.95);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+    @keyframes authFormEnter {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .auth-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; margin-bottom: 20px; }
+    .auth-top h2 { margin: 0; font-size: 25px; letter-spacing: -.5px; }
+    .auth-close {
+      width: 38px; height: 38px; border-radius: 12px;
+      border: 1px solid var(--border); background: var(--surface); color: var(--text);
+      cursor: pointer; display: grid; place-items: center; font-weight: 700;
+      transition: transform .2s ease, border-color .2s ease, background .2s ease;
+    }
+    .auth-close:hover {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      transform: rotate(90deg);
+    }
+    .auth-tabs {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+      background: var(--surface); padding: 5px; border-radius: 14px;
+      border: 1px solid var(--border); margin-bottom: 16px;
+    }
+    .auth-tab {
+      border: 0; background: transparent; color: var(--muted);
+      padding: 10px 14px; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer;
+      transition: background .22s ease, color .22s ease, transform .18s ease;
+    }
+    .auth-tab:hover { color: var(--text); }
+    .auth-tab.active {
+      background: var(--primary-soft); color: var(--primary);
+      box-shadow: 0 2px 8px rgba(117, 103, 168, .12);
+    }
+    .auth-error {
+      display: none;
+      padding: 10px 13px;
+      border-radius: 11px;
+      margin-bottom: 14px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--danger);
+      background: color-mix(in srgb, var(--danger) 11%, var(--surface));
+      border: 1px solid color-mix(in srgb, var(--danger) 35%, var(--border));
+    }
+    .auth-error.show { display: block; }
+    .auth-form { display: none; gap: 14px; }
+    .auth-form.active {
+      display: grid;
+      animation: authFormEnter .28s cubic-bezier(.2,.8,.2,1) both;
+    }
+    .auth-field { display: grid; gap: 6px; font-size: 12.5px; font-weight: 650; color: var(--muted); }
+    .auth-optional-tag { font-weight: 550; color: var(--muted); opacity: .85; font-size: 11.5px; }
+    .input-with-tick {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .input-with-tick input {
+      padding-right: 42px;
+    }
+    .input-with-tick input.is-available {
+      border-color: var(--success);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--success) 16%, transparent);
+    }
+    .input-with-tick input.is-taken {
+      border-color: var(--danger);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 16%, transparent);
+    }
+    .username-status-badge {
+      position: absolute;
+      right: 12px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      font-size: 12.5px;
+      font-weight: 800;
+      pointer-events: none;
+    }
+    .username-status-badge.available {
+      display: inline-flex;
+      color: var(--success);
+      background: color-mix(in srgb, var(--success) 15%, transparent);
+    }
+    .username-status-badge.taken {
+      display: inline-flex;
+      color: var(--danger);
+      background: color-mix(in srgb, var(--danger) 15%, transparent);
+    }
+    .username-hint {
+      font-size: 11px;
+      font-weight: 600;
+      min-height: 15px;
+      color: var(--muted);
+    }
+    .username-hint.available { color: var(--success); }
+    .username-hint.taken { color: var(--danger); }
+
+    .auth-field input {
+      width: 100%; border: 1px solid var(--border); border-radius: 12px;
+      background: var(--surface); color: var(--text); padding: 11.5px 14px; font-size: 14px; outline: none;
+      transition: border-color .2s ease, box-shadow .2s ease, background .2s ease;
+    }
+    .auth-field input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 18%, transparent);
+    }
+    .auth-submit {
+      border: 0; border-radius: 13px; padding: 13px 18px; margin-top: 4px;
+      background: linear-gradient(120deg, var(--primary), #8D72F0); color: #fff;
+      font-size: 14px; font-weight: 750; cursor: pointer;
+      transition: transform .2s ease, box-shadow .2s ease, filter .2s ease;
+      box-shadow: 0 8px 20px rgba(117, 103, 168, .26);
+    }
+    .auth-submit:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 24px rgba(117, 103, 168, .34);
+      filter: brightness(1.03);
+    }
+    .auth-submit:disabled {
+      opacity: .55;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+    .auth-submit:active:not(:disabled) { transform: translateY(0) scale(.99); }
+    [data-theme="dark"] .auth-submit { color: #14121D; }
+
+    /* Account Info View Inside Overlay */
+    .account-card {
+      display: none;
+      gap: 16px;
+      animation: authFormEnter .28s cubic-bezier(.2,.8,.2,1) both;
+    }
+    .account-card.active { display: grid; }
+    .account-hero {
+      display: flex; align-items: center; gap: 14px;
+      padding: 14px 16px; border-radius: 16px;
+      background: var(--surface); border: 1px solid var(--border);
+    }
+    .account-hero-avatar {
+      width: 48px; height: 48px; border-radius: 50%;
+      background: #E7C9B8; color: #57392D;
+      font-size: 16px; font-weight: 800; display: grid; place-items: center; flex: 0 0 auto;
+    }
+    .account-hero strong { display: block; font-size: 16px; }
+    .account-hero span { display: block; font-size: 12px; color: var(--muted); margin-top: 3px; }
+    .account-rows {
+      display: grid; gap: 10px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; padding: 14px 16px;
+    }
+    .account-row {
+      display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
+      font-size: 13px; padding-bottom: 8px; border-bottom: 1px solid var(--border);
+    }
+    .account-row:last-child { padding-bottom: 0; border-bottom: 0; }
+    .account-row span { color: var(--muted); font-size: 12px; }
+    .account-row strong { color: var(--text); font-weight: 650; text-align: right; word-break: break-word; }
+    .account-actions {
+      display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px;
+    }
+    .account-secondary-btn {
+      flex: 1 1 auto; border: 1px solid var(--border); border-radius: 12px;
+      padding: 11px 14px; background: var(--surface); color: var(--text);
+      font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    .account-secondary-btn:hover { border-color: var(--primary); color: var(--primary); }
+    .account-logout-btn {
+      flex: 1 1 auto; border: 1px solid color-mix(in srgb, var(--danger) 35%, var(--border));
+      border-radius: 12px; padding: 11px 14px;
+      background: color-mix(in srgb, var(--danger) 10%, var(--surface)); color: var(--danger);
+      font-size: 13px; font-weight: 750; cursor: pointer;
+    }
+
+    .toast { position: fixed; bottom: 22px; left: 50%; transform: translate(-50%, 20px); background: var(--text); color: var(--card); padding: 11px 16px; border-radius: 11px; font-size: 12px; opacity: 0; pointer-events: none; transition: .25s; z-index: 80; box-shadow: var(--shadow); }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    .overlay { display: none; }
+    @media (min-width: 1450px) { .main { margin-left: 265px; padding-left: 48px; padding-right: 48px; } .sidebar { width: 265px; } }
+    @media (max-width: 1100px) {
+      .main { padding: 27px 25px 42px; }
+      .sidebar { width: 225px; }
+      .main { margin-left: 225px; }
+      .stats-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+      .content-grid { grid-template-columns: minmax(0, 1.3fr) minmax(250px, .9fr); }
+    }
+    @media (max-width: 800px) {
+      .sidebar { transform: translateX(-100%); width: 270px; box-shadow: 15px 0 40px rgba(0,0,0,.12); }
+      .sidebar.open { transform: translateX(0); }
+      .overlay.show { display: block; position: fixed; inset: 0; background: rgba(14,12,22,.38); z-index: 20; }
+      .main { margin-left: 0; padding: 19px 20px 100px; }
+      .mobile-menu { display: grid; }
+      .mobile-brand { display: flex; }
+      .breadcrumb { display: none; }
+      .topbar { margin-bottom: 24px; }
+      .content-grid { grid-template-columns: 1fr; }
+      .right-column { grid-template-columns: repeat(2, minmax(0,1fr)); align-items: start; }
+      .right-column .panel:first-child { grid-column: 1 / -1; }
+    }
+    @media (max-width: 540px) {
+      .main { padding: 14px 14px 90px; }
+      .topbar { margin-bottom: 22px; }
+      .top-actions { gap: 7px; }
+      .icon-btn { width: 36px; height: 36px; border-radius: 11px; }
+      .auth-pill-btn { height: 36px; padding: 0 11px; font-size: 11px; }
+      .auth-dialog { padding: 24px 20px; border-radius: 22px; }
+      .welcome { display: block; margin-bottom: 20px; }
+      h1 { font-size: 27px; }
+      .welcome p { max-width: 270px; line-height: 1.5; font-size: 12px; }
+      .date-pill { display: inline-block; margin-top: 13px; padding: 8px 10px; }
+      .stats-grid { gap: 9px; margin-bottom: 12px; }
+      .stat-card { padding: 13px; border-radius: 16px; }
+      .stat-label { font-size: 10px; }
+      .stat-icon { width: 29px; height: 29px; font-size: 13px; }
+      .stat-value { font-size: 24px; margin-top: 9px; }
+      .stat-foot { font-size: 9px; line-height: 1.4; }
+      .panel { padding: 16px; border-radius: 17px; }
+      .left-column, .right-column { gap: 12px; }
+      .content-grid { gap: 12px; }
+      .right-column { grid-template-columns: 1fr; }
+      .right-column .panel:first-child { grid-column: auto; }
+      .activity-wrap { grid-template-columns: 1fr; }
+      .activity-summary { display: flex; align-items: baseline; gap: 8px; }
+      .activity-summary strong { font-size: 20px; }
+      .chart { height: 120px; }
+      .bar-track { height: 82px; }
+      .test-item { padding: 9px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        scroll-behavior: auto !important;
+        transition: none !important;
+        animation: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="auth-locked">
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand"><div class="brand-mark">P</div><div class="brand-name">Prep<span>Space</span></div></div>
+    <div class="nav-label">LEARN</div>
+    <nav class="nav-list" aria-label="Main navigation">
+      <a class="nav-link active" href="index.html"><span class="nav-icon">⌂</span>Overview</a>
+      <a class="nav-link" href="explore-exams.html"><span class="nav-icon">⌕</span>Explore Exams</a>
+      <a class="nav-link" href="practice.html"><span class="nav-icon">✎</span>Practice</a>
+      <a class="nav-link" href="mock-tests.html"><span class="nav-icon">◷</span>Mock Tests</a>
+      <a class="nav-link" href="previous-papers.html"><span class="nav-icon">▧</span>Previous Papers</a>
+      <a class="nav-link" href="study-planner.html"><span class="nav-icon">▦</span>Study Planner</a>
+      <a class="nav-link" href="analytics.html"><span class="nav-icon">▥</span>Analytics</a>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="nav-label">PREFERENCES</div>
+      <a class="nav-link" href="settings.html"><span class="nav-icon">⚙</span>Settings</a>
+      <div class="upgrade">
+        <div class="upgrade-icon">✦</div>
+        <strong>Make every session count</strong>
+        <p>Build a consistent routine and keep your preparation on track.</p>
+        <a href="study-planner.html">Explore your plan</a>
+      </div>
+      <button type="button" class="profile" data-open-auth="account" aria-label="Open account profile">
+        <div class="avatar" id="sidebarAvatar">GS</div>
+        <div class="profile-info"><strong id="sidebarUserName">Govind Shelke</strong><span id="sidebarUserStatus">Free learner · Sign in</span></div>
+        <span style="color:var(--muted)">···</span>
+      </button>
+    </div>
+  </aside>
+  <div class="overlay" id="overlay"></div>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="mobile-brand"><button class="icon-btn mobile-menu" id="menuButton" aria-label="Open menu">☰</button><div class="brand-mark">P</div><span>PrepSpace</span></div>
+      <div class="breadcrumb">Workspace <span style="padding:0 7px;color:var(--border)">/</span> <strong style="color:var(--text)">Overview</strong></div>
+      <div class="top-actions">
+        <button type="button" class="auth-pill-btn" id="loginTopBtn" data-open-auth="account">Log In / Sign In</button>
+        <button class="icon-btn" id="themeButton" aria-label="Toggle dark mode" title="Toggle theme">☾</button>
+        <button class="icon-btn" id="notificationButton" aria-label="Notifications" title="Notifications">♧<i class="notification-dot"></i></button>
+      </div>
+    </header>
+
+    <section class="welcome">
+      <div>
+        <div class="eyebrow">RRB CLERK PRELIMS · WORKSPACE</div>
+        <h1 id="welcomeHeading">Good morning, Govind <span aria-hidden="true">✦</span></h1>
+        <p>Small steps every day lead to big results. Keep your momentum going.</p>
+      </div>
+      <div class="date-pill" id="todayDate">Wednesday, 09 December 2026</div>
+    </section>
+
+    <section class="stats-grid" aria-label="Learning overview">
+      <article class="stat-card">
+        <div class="stat-top"><span class="stat-label">Study streak</span><span class="stat-icon">🔥</span></div>
+        <div class="stat-value">7 days</div><div class="stat-foot"><span class="positive">+2 days</span> from last week</div>
+      </article>
+      <article class="stat-card">
+        <div class="stat-top"><span class="stat-label">Questions solved</span><span class="stat-icon">✎</span></div>
+        <div class="stat-value">248</div><div class="stat-foot"><span class="positive">+36</span> this week</div>
+      </article>
+      <article class="stat-card">
+        <div class="stat-top"><span class="stat-label">Accuracy</span><span class="stat-icon">◎</span></div>
+        <div class="stat-value">82<span style="font-size:16px">%</span></div><div class="stat-foot"><span class="positive">+4.5%</span> from last week</div>
+      </article>
+      <article class="stat-card">
+        <div class="stat-top"><span class="stat-label">Study time</span><span class="stat-icon">◷</span></div>
+        <div class="stat-value">18.5<span style="font-size:16px">h</span></div><div class="stat-foot">Your goal: 20 hours / week</div>
+      </article>
+    </section>
+
+    <div class="content-grid">
+      <div class="left-column">
+        <section class="panel">
+          <div class="panel-head"><div><h2 class="panel-title">Study activity</h2><div class="panel-subtitle">Your learning consistency this week</div></div><a class="text-link" href="analytics.html">View report ↗</a></div>
+          <div class="activity-wrap">
+            <div class="activity-summary"><strong>18.5 hrs</strong><span>studied this week</span></div>
+            <div style="color:var(--success);font-size:10px;font-weight:700">↗ 12% vs last week</div>
+          </div>
+          <div class="chart" role="img" aria-label="Weekly study activity">
+            <div class="chart-day"><div class="bar-track"><div class="bar" style="height:48%"></div></div><small>Mon</small></div>
+            <div class="chart-day"><div class="bar-track"><div class="bar" style="height:82%"></div></div><small>Tue</small></div>
+            <div class="chart-day"><div class="bar-track"><div class="bar" style="height:61%"></div></div><small>Wed</small></div>
+            <div class="chart-day"><div class="bar-track"><div class="bar" style="height:94%"></div></div><small>Thu</small></div>
+            <div class="chart-day"><div class="bar-track"><div class="bar" style="height:38%"></div></div><small>Fri</small></div>
+            <div class="chart-day"><div class="bar-track"><div class="bar" style="height:72%"></div></div><small>Sat</small></div>
+            <div class="chart-day"><div class="bar-track"><div class="bar today" style="height:52%"></div></div><small>Sun</small></div>
+          </div>
+        </section>
+      </div>
+
+      <div class="right-column">
+        <section class="panel">
+          <div class="panel-head"><div><h2 class="panel-title">Focus areas</h2><div class="panel-subtitle">Topics worth revisiting</div></div><a class="text-link" href="practice.html">Practice ↗</a></div>
+          <div class="topic-list">
+            <div class="topic"><div class="topic-symbol">⌘</div><div class="topic-info"><strong>Circular Seating</strong><span>Reasoning · 12 questions to review</span></div><div class="topic-score">68%</div></div>
+            <div class="topic"><div class="topic-symbol">∑</div><div class="topic-info"><strong>Simplification &amp; Approx.</strong><span>Numerical · 8 questions</span></div><div class="topic-score">72%</div></div>
+            <div class="topic"><div class="topic-symbol">⌬</div><div class="topic-info"><strong>Number Series</strong><span>Numerical · 10 questions</span></div><div class="topic-score">74%</div></div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head"><div><h2 class="panel-title">Upcoming tests</h2><div class="panel-subtitle">Stay ready for what's next</div></div><a class="text-link" href="mock-tests.html">See all ↗</a></div>
+          <div class="test-list">
+            <div class="test-item"><div class="test-date"><strong>12</strong><span>Dec</span></div><div class="test-info"><strong>RRB Clerk Prelims Mock #04</strong><span>Full test · 80 questions · 45m</span></div><span class="test-tag">Soon</span></div>
+            <div class="test-item"><div class="test-date"><strong>15</strong><span>Dec</span></div><div class="test-info"><strong>Speed Maths Sprint</strong><span>Sectional · 40 questions</span></div><span class="test-tag">Planned</span></div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head"><div><h2 class="panel-title">Suggested for you</h2><div class="panel-subtitle">A good next step for today</div></div></div>
+          <div class="suggestion-card"><div class="topic-symbol">✧</div><div><strong>Syllogism &amp; Possibilities</strong><span>Reasoning · 10 min concept</span></div><a href="practice.html">Start</a></div>
+          <div class="suggestion-card"><div class="topic-symbol">◈</div><div><strong>Tabular DI Sets</strong><span>Numerical · 10 practice Qs</span></div><a href="practice.html">Start</a></div>
+        </section>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Login, Sign In & Account Information Overlay -->
+<div class="auth-panel active" id="authPanel" role="dialog" aria-modal="true" aria-labelledby="authTitle" aria-hidden="false">
+  <div class="auth-dialog" id="authDialog">
+    <div class="auth-top">
+      <div>
+        <div class="eyebrow" id="authEyebrow" style="margin-bottom:4px;">PREPSPACE PORTAL</div>
+        <h2 id="authTitle">Welcome back</h2>
+      </div>
+      <button type="button" class="auth-close" id="closeAuthBtn" aria-label="Close portal">✕</button>
+    </div>
+
+    <div class="auth-tabs" id="authTabsBar" role="tablist" aria-label="Authentication mode">
+      <button type="button" class="auth-tab active" role="tab" aria-selected="true" data-auth-tab="login">Log In</button>
+      <button type="button" class="auth-tab" role="tab" aria-selected="false" data-auth-tab="signup">Sign In / Sign Up</button>
+    </div>
+
+    <div class="auth-error" id="authError" role="alert"></div>
+
+    <form class="auth-form active" id="loginForm">
+      <label class="auth-field">
+        <span>Username, Full Name, or Email</span>
+        <input type="text" name="identifier" placeholder="e.g. govind_ai or aarav@example.com" required autocomplete="username" />
+      </label>
+      <label class="auth-field">
+        <span>Password</span>
+        <input type="password" name="password" placeholder="Enter your password" required autocomplete="current-password" />
+      </label>
+      <button type="submit" class="auth-submit">Log In →</button>
+    </form>
+
+    <form class="auth-form" id="signupForm">
+      <label class="auth-field">
+        <span>Username</span>
+        <div class="input-with-tick">
+          <input
+            type="text"
+            name="username"
+            id="signupUsernameInput"
+            placeholder="Choose a unique username (e.g. govind_ai)"
+            required
+            autocomplete="username"
+          />
+          <span class="username-status-badge" id="usernameTickBadge" aria-hidden="true"></span>
+        </div>
+        <span class="username-hint" id="usernameHint">3–20 chars: letters, numbers, or underscores.</span>
+      </label>
+      <label class="auth-field">
+        <span>Full Name</span>
+        <input type="text" name="name" placeholder="Your full name" required autocomplete="name" />
+      </label>
+      <label class="auth-field">
+        <span>Email Address</span>
+        <input type="email" name="email" placeholder="you@example.com" required autocomplete="email" />
+      </label>
+      <label class="auth-field">
+        <span>Mobile No. <span class="auth-optional-tag">(Optional)</span></span>
+        <input type="tel" name="mobile" placeholder="+91 98765 43210" autocomplete="tel" />
+      </label>
+      <label class="auth-field">
+        <span>Password</span>
+        <input type="password" name="password" placeholder="Create a password (min. 6 chars)" minlength="6" required autocomplete="new-password" />
+      </label>
+      <button type="submit" class="auth-submit" id="signupSubmitBtn">Sign In &amp; Continue →</button>
+    </form>
+
+    <!-- Account Information View (shown when clicking Account while signed in) -->
+    <div class="account-card" id="accountInfoView">
+      <div class="account-hero">
+        <div class="account-hero-avatar" id="infoAvatar">GS</div>
+        <div>
+          <strong id="infoDisplayName">Learner</strong>
+          <span id="infoPlanBadge">Active Learner Session</span>
+        </div>
+      </div>
+
+      <div class="account-rows">
+        <div class="account-row"><span>Username</span><strong id="infoUsername">—</strong></div>
+        <div class="account-row"><span>Name</span><strong id="infoName">—</strong></div>
+        <div class="account-row"><span>Email / ID</span><strong id="infoEmail">—</strong></div>
+        <div class="account-row"><span>Mobile No.</span><strong id="infoMobile">Not provided</strong></div>
+        <div class="account-row"><span>Signed In</span><strong id="infoSince">—</strong></div>
+      </div>
+
+      <div class="account-actions">
+        <button type="button" class="account-secondary-btn" id="switchAccountBtn">Switch Account</button>
+        <button type="button" class="account-logout-btn" id="logoutBtn">Log Out</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+  const API_BASE = 'http://127.0.0.1:8000';
+  const root = document.documentElement;
+  const themeButton = document.getElementById('themeButton');
+  const sidebar = document.getElementById('sidebar');
+  const overlay = document.getElementById('overlay');
+  const toast = document.getElementById('toast');
+  let toastTimer;
+
+  const savedTheme = localStorage.getItem('prepspace-theme');
+  if (savedTheme === 'dark') root.setAttribute('data-theme', 'dark');
+  updateThemeIcon();
+
+  function updateThemeIcon() {
+    const dark = root.getAttribute('data-theme') === 'dark';
+    themeButton.textContent = dark ? '☀' : '☾';
+    themeButton.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
+  }
+  themeButton.addEventListener('click', () => {
+    const dark = root.getAttribute('data-theme') === 'dark';
+    if (dark) root.removeAttribute('data-theme');
+    else root.setAttribute('data-theme', 'dark');
+    localStorage.setItem('prepspace-theme', dark ? 'light' : 'dark');
+    updateThemeIcon();
+  });
+
+  function showToast(message) {
+    toast.textContent = message;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 2400);
+  }
+
+  document.getElementById('menuButton').addEventListener('click', () => {
+    if (document.body.classList.contains('auth-locked')) return;
+    sidebar.classList.add('open');
+    overlay.classList.add('show');
+  });
+  function closeMenu() {
+    sidebar.classList.remove('open');
+    overlay.classList.remove('show');
+  }
+  overlay.addEventListener('click', closeMenu);
+
+  document.getElementById('notificationButton').addEventListener('click', () =>
+    showToast('You’re all caught up — no new notifications.')
+  );
+
+  // Blurred page gate + username availability check + strict credential validation
+  (() => {
+    const STORAGE_KEY = 'prepspace-user';
+    const ACCOUNTS_KEY = 'prepspace-accounts';
+    const authPanel = document.getElementById('authPanel');
+    const closeAuthBtn = document.getElementById('closeAuthBtn');
+    const authEyebrow = document.getElementById('authEyebrow');
+    const authTitle = document.getElementById('authTitle');
+    const authTabsBar = document.getElementById('authTabsBar');
+    const authError = document.getElementById('authError');
+    const loginForm = document.getElementById('loginForm');
+    const signupForm = document.getElementById('signupForm');
+    const signupUsernameInput = document.getElementById('signupUsernameInput');
+    const usernameTickBadge = document.getElementById('usernameTickBadge');
+    const usernameHint = document.getElementById('usernameHint');
+    const signupSubmitBtn = document.getElementById('signupSubmitBtn');
+    const accountInfoView = document.getElementById('accountInfoView');
+    const tabs = [...document.querySelectorAll('[data-auth-tab]')];
+    const loginTopBtn = document.getElementById('loginTopBtn');
+    const sidebarUserName = document.getElementById('sidebarUserName');
+    const sidebarUserStatus = document.getElementById('sidebarUserStatus');
+    const sidebarAvatar = document.getElementById('sidebarAvatar');
+    const welcomeHeading = document.getElementById('welcomeHeading');
+    let authTrigger = null;
+    let usernameCheckTimer = null;
+
+    function getSavedUser() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed.name !== 'string' || !parsed.name.trim()) return null;
+        return parsed;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function getAccounts() {
+      try {
+        const list = JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || '[]');
+        return Array.isArray(list) ? list : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function saveAccounts(list) {
+      localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(list));
+    }
+
+    function isAuthenticated() {
+      return Boolean(getSavedUser());
+    }
+
+    function showAuthError(message) {
+      if (!authError) return;
+      if (!message) {
+        authError.textContent = '';
+        authError.classList.remove('show');
+        return;
+      }
+      authError.textContent = message;
+      authError.classList.add('show');
+    }
+
+    function getInitials(label) {
+      const parts = String(label || 'PS').trim().split(/[\s@._-]+/).filter(Boolean);
+      if (!parts.length) return 'PS';
+      if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    }
+
+    function getShortFirstName(label) {
+      const cleaned = String(label || '').trim();
+      if (!cleaned) return 'Learner';
+      if (cleaned.includes('@')) return cleaned.split('@')[0];
+      return cleaned.split(/\s+/)[0];
+    }
+
+    function evaluateLocalUsername(rawVal) {
+      const cleaned = String(rawVal || '').trim().toLowerCase();
+      if (!cleaned) {
+        return { state: 'empty', message: '3–20 chars: letters, numbers, or underscores.' };
+      }
+      if (!/^[a-z0-9_]{3,20}$/.test(cleaned)) {
+        return {
+          state: 'taken',
+          message: 'Invalid username — use 3–20 letters, numbers, or underscores.'
+        };
+      }
+      const accounts = getAccounts();
+      const exists = accounts.some(acc =>
+        (acc.username && acc.username.trim().toLowerCase() === cleaned) ||
+        (acc.name && acc.name.trim().toLowerCase() === cleaned)
+      );
+      if (exists) {
+        return {
+          state: 'taken',
+          message: `@${cleaned} is already taken. You cannot sign in with this username.`
+        };
+      }
+      return {
+        state: 'available',
+        message: `@${cleaned} is available!`
+      };
+    }
+
+    function applyUsernameBadge(result) {
+      signupUsernameInput.classList.remove('is-available', 'is-taken');
+      usernameTickBadge.classList.remove('available', 'taken');
+      usernameHint.classList.remove('available', 'taken');
+
+      if (result.state === 'available') {
+        signupUsernameInput.classList.add('is-available');
+        usernameTickBadge.textContent = '✓';
+        usernameTickBadge.classList.add('available');
+        usernameHint.textContent = result.message;
+        usernameHint.classList.add('available');
+        signupSubmitBtn.disabled = false;
+      } else if (result.state === 'taken') {
+        signupUsernameInput.classList.add('is-taken');
+        usernameTickBadge.textContent = '✕';
+        usernameTickBadge.classList.add('taken');
+        usernameHint.textContent = result.message;
+        usernameHint.classList.add('taken');
+        signupSubmitBtn.disabled = true;
+      } else {
+        usernameTickBadge.textContent = '';
+        usernameHint.textContent = result.message;
+        signupSubmitBtn.disabled = false;
+      }
+    }
+
+    async function checkUsernameAvailability() {
+      const rawVal = signupUsernameInput.value;
+      const localResult = evaluateLocalUsername(rawVal);
+      applyUsernameBadge(localResult);
+
+      if (localResult.state !== 'available') return localResult;
+
+      const cleaned = rawVal.trim().toLowerCase();
+      clearTimeout(usernameCheckTimer);
+      return new Promise(resolve => {
+        usernameCheckTimer = setTimeout(async () => {
+          try {
+            const res = await fetch(
+              `${API_BASE}/api/auth/check-username?username=${encodeURIComponent(cleaned)}`,
+              { signal: AbortSignal.timeout(1200) }
+            );
+            if (res.ok) {
+              const data = await res.json();
+              if (signupUsernameInput.value.trim().toLowerCase() !== cleaned) return resolve(localResult);
+              if (data.available === false) {
+                const takenRes = {
+                  state: 'taken',
+                  message: `@${cleaned} is already taken. You cannot sign in with this username.`
+                };
+                applyUsernameBadge(takenRes);
+                return resolve(takenRes);
+              }
+            }
+          } catch (_) {}
+          resolve(localResult);
+        }, 180);
+      });
+    }
+
+    signupUsernameInput.addEventListener('input', () => {
+      showAuthError('');
+      checkUsernameAvailability();
+    });
+
+    function syncUserUI(user) {
+      if (!user) {
+        if (welcomeHeading) welcomeHeading.innerHTML = 'Good morning <span aria-hidden="true">✦</span>';
+        if (sidebarUserName) sidebarUserName.textContent = 'Guest Learner';
+        if (sidebarUserStatus) sidebarUserStatus.textContent = 'Sign in to continue';
+        if (sidebarAvatar) sidebarAvatar.textContent = 'GS';
+        if (loginTopBtn) loginTopBtn.textContent = 'Log In / Sign In';
+        return;
+      }
+      const displayName = user.name.trim();
+      if (welcomeHeading) {
+        welcomeHeading.innerHTML = `Good morning, ${getShortFirstName(displayName)} <span aria-hidden="true">✦</span>`;
+      }
+      if (sidebarUserName) sidebarUserName.textContent = displayName;
+      if (sidebarUserStatus) {
+        sidebarUserStatus.textContent = user.username ? `@${user.username} · View account` : 'Signed in · View account';
+      }
+      if (sidebarAvatar) sidebarAvatar.textContent = getInitials(displayName);
+      if (loginTopBtn) loginTopBtn.textContent = 'Account';
+    }
+
+    function populateAccountInfoView(user) {
+      if (!user) return;
+      document.getElementById('infoAvatar').textContent = getInitials(user.name);
+      document.getElementById('infoDisplayName').textContent = user.name;
+      document.getElementById('infoUsername').textContent = user.username ? `@${user.username}` : '—';
+      document.getElementById('infoName').textContent = user.name;
+      document.getElementById('infoEmail').textContent = user.email || user.identifier || '—';
+      document.getElementById('infoMobile').textContent = user.mobile && user.mobile.trim() ? user.mobile.trim() : 'Not provided';
+      document.getElementById('infoSince').textContent = user.loggedInAt
+        ? new Date(user.loggedInAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })
+        : 'Active session';
+    }
+
+    function replayDialogAnimation() {
+      const dialog = document.getElementById('authDialog');
+      if (!dialog) return;
+      dialog.style.animation = 'none';
+      void dialog.offsetWidth;
+      dialog.style.animation = '';
+    }
+
+    function showAuthFormTab(mode) {
+      const isLogin = mode !== 'signup';
+      showAuthError('');
+      accountInfoView.classList.remove('active');
+      authTabsBar.style.display = 'grid';
+      tabs.forEach(t => {
+        const active = t.dataset.authTab === (isLogin ? 'login' : 'signup');
+        t.classList.toggle('active', active);
+        t.setAttribute('aria-selected', String(active));
+      });
+      loginForm.classList.toggle('active', isLogin);
+      signupForm.classList.toggle('active', !isLogin);
+      authEyebrow.textContent = 'PREPSPACE PORTAL';
+      authTitle.textContent = isLogin ? 'Welcome back' : 'Sign in to PrepSpace';
+      if (!isLogin) {
+        checkUsernameAvailability();
+      }
+    }
+
+    function showAccountView(user) {
+      showAuthError('');
+      authTabsBar.style.display = 'none';
+      loginForm.classList.remove('active');
+      signupForm.classList.remove('active');
+      accountInfoView.classList.add('active');
+      authEyebrow.textContent = 'ACCOUNT DETAILS';
+      authTitle.textContent = 'Your Profile';
+      populateAccountInfoView(user);
+    }
+
+    function lockPageWithPortal(mode = 'login') {
+      document.body.classList.add('auth-locked', 'modal-open');
+      showAuthFormTab(mode);
+      authPanel.classList.add('active');
+      authPanel.setAttribute('aria-hidden', 'false');
+      replayDialogAnimation();
+      const firstInput = authPanel.querySelector('form.active input');
+      if (firstInput) firstInput.focus();
+    }
+
+    function unlockPageAfterAuth(accountRecord) {
+      showAuthError('');
+      const sessionUser = { ...accountRecord };
+      delete sessionUser.password;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(sessionUser));
+      syncUserUI(sessionUser);
+
+      document.body.classList.remove('auth-locked', 'modal-open');
+      authPanel.classList.remove('active');
+      authPanel.setAttribute('aria-hidden', 'true');
+      if (authTrigger && typeof authTrigger.focus === 'function') {
+        authTrigger.focus();
+        authTrigger = null;
+      }
+    }
+
+    function openPortalFromTrigger(requestedMode, trigger = null) {
+      authTrigger = trigger;
+      const currentUser = getSavedUser();
+      if (currentUser && requestedMode !== 'login' && requestedMode !== 'signup') {
+        showAccountView(currentUser);
+      } else {
+        showAuthFormTab(requestedMode === 'signup' ? 'signup' : 'login');
+      }
+      document.body.classList.add('modal-open');
+      authPanel.classList.add('active');
+      authPanel.setAttribute('aria-hidden', 'false');
+      replayDialogAnimation();
+      const focusTarget = authPanel.querySelector('.auth-form.active input, #switchAccountBtn, #closeAuthBtn');
+      if (focusTarget) focusTarget.focus();
+    }
+
+    function closePortal() {
+      if (!isAuthenticated()) return;
+      showAuthError('');
+      authPanel.classList.remove('active');
+      authPanel.setAttribute('aria-hidden', 'true');
+      document.body.classList.remove('modal-open');
+      if (authTrigger && typeof authTrigger.focus === 'function') {
+        authTrigger.focus();
+        authTrigger = null;
+      }
+    }
+
+    document.addEventListener('click', (e) => {
+      const trigger = e.target.closest('[data-open-auth], .js-auth-trigger');
+      if (!trigger) return;
+      if (trigger.tagName === 'A') e.preventDefault();
+      openPortalFromTrigger(trigger.dataset.openAuth || 'account', trigger);
+    });
+
+    tabs.forEach(tab => tab.addEventListener('click', () => showAuthFormTab(tab.dataset.authTab)));
+    document.getElementById('switchAccountBtn').addEventListener('click', () => {
+      showAuthFormTab('login');
+      const firstInput = loginForm.querySelector('input');
+      if (firstInput) firstInput.focus();
+    });
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+      localStorage.removeItem(STORAGE_KEY);
+      syncUserUI(null);
+      loginForm.reset();
+      signupForm.reset();
+      applyUsernameBadge(evaluateLocalUsername(''));
+      lockPageWithPortal('login');
+      showToast('Logged out');
+    });
+
+    closeAuthBtn.addEventListener('click', closePortal);
+    authPanel.addEventListener('click', (e) => {
+      if (e.target === authPanel && isAuthenticated()) closePortal();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && authPanel.classList.contains('active') && isAuthenticated()) {
+        closePortal();
+      }
+    });
+
+    // ---- Server helpers (accounts live in the backend DB; localStorage is only an offline fallback) ----
+    async function apiPost(path, body, timeoutMs = 5000) {
+      const res = await fetch(`${API_BASE}${path}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(timeoutMs)
+      });
+      let data = null;
+      try { data = await res.json(); } catch (_) {}
+      return { ok: res.ok, status: res.status, data };
+    }
+
+    function serverUserToRecord(u) {
+      return {
+        id: u.id,
+        username: u.username,
+        name: u.name,
+        email: u.email,
+        ...(u.mobile ? { mobile: u.mobile } : {}),
+        synced: true,
+        loggedInAt: Date.now()
+      };
+    }
+
+    // Remember a server-verified account locally (WITHOUT its password) so username checks work offline.
+    function rememberSyncedAccount(record) {
+      const accounts = getAccounts().filter(a =>
+        !(a.username && a.username.toLowerCase() === record.username.toLowerCase())
+      );
+      accounts.unshift(record);
+      saveAccounts(accounts);
+    }
+
+    // Accounts created while the server was unreachable (or before the server stored users)
+    // are pushed to the server the next time it is reachable.
+    async function syncPendingAccounts() {
+      const accounts = getAccounts();
+      let changed = false;
+      for (const acc of accounts) {
+        if (acc.synced || acc.syncConflict || !acc.password || !acc.username || !acc.email) continue;
+        try {
+          const payload = {
+            username: acc.username, name: acc.name, email: acc.email,
+            mobile: acc.mobile || null, password: acc.password
+          };
+          let r = await apiPost('/api/auth/signup', payload);
+          if (r.status === 409) {
+            // Already on the server: same person if the password matches, otherwise a real conflict.
+            r = await apiPost('/api/auth/login', { identifier: acc.username, password: acc.password });
+            if (!r.ok) { acc.syncConflict = true; changed = true; continue; }
+          }
+          if (r.ok) {
+            acc.id = r.data.id;
+            acc.synced = true;
+            delete acc.password;
+            changed = true;
+          }
+        } catch (_) {
+          break; // server unreachable — try again next time
+        }
+      }
+      if (changed) saveAccounts(accounts);
+    }
+
+    function setBusy(form, busy) {
+      const btn = form.querySelector('.auth-submit');
+      if (btn) btn.disabled = busy;
+    }
+
+    // Login: server first; falls back to this browser's local accounts only if the server is unreachable.
+    loginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(loginForm);
+      const rawId = String(fd.get('identifier') || '').trim().toLowerCase().replace(/^@/, '');
+      const password = String(fd.get('password') || '');
+      showAuthError('');
+      setBusy(loginForm, true);
+
+      try {
+        await syncPendingAccounts();
+        const r = await apiPost('/api/auth/login', { identifier: rawId, password });
+        if (!r.ok) {
+          showAuthError((r.data && r.data.detail) || 'Login failed. Please try again.');
+          return;
+        }
+        const record = serverUserToRecord(r.data);
+        rememberSyncedAccount(record);
+        unlockPageAfterAuth(record);
+        showToast(`Logged in as @${record.username}`);
+        return;
+      } catch (_) {
+        // Server unreachable → offline fallback below
+      } finally {
+        setBusy(loginForm, false);
+      }
+
+      const accounts = getAccounts();
+      const matched = accounts.find(acc => {
+        const userMatch = acc.username && acc.username.trim().toLowerCase() === rawId;
+        const emailMatch = acc.email && acc.email.trim().toLowerCase() === rawId;
+        const nameMatch = acc.name && acc.name.trim().toLowerCase() === rawId;
+        return userMatch || emailMatch || nameMatch;
+      });
+
+      if (!matched) {
+        showAuthError('Cannot reach the server and no local account matches. Start the backend and try again.');
+        return;
+      }
+      if (!matched.password) {
+        showAuthError('Cannot reach the server to verify this account. Start the backend and try again.');
+        return;
+      }
+      if (matched.password !== password) {
+        showAuthError('Incorrect password. Please try again.');
+        return;
+      }
+
+      matched.loggedInAt = Date.now();
+      saveAccounts(accounts);
+      unlockPageAfterAuth(matched);
+      showToast(`Logged in (offline) as ${matched.username ? '@' + matched.username : matched.name}`);
+    });
+
+    // Sign In / Sign Up: requires available username + email + password
+    signupForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(signupForm);
+      const username = String(fd.get('username') || '').trim().toLowerCase();
+      const fullName = String(fd.get('name') || '').trim();
+      const email = String(fd.get('email') || '').trim();
+      const mobile = String(fd.get('mobile') || '').trim();
+      const password = String(fd.get('password') || '');
+
+      const checkResult = evaluateLocalUsername(username);
+      applyUsernameBadge(checkResult);
+
+      if (checkResult.state !== 'available') {
+        showAuthError(checkResult.message);
+        signupUsernameInput.focus();
+        return;
+      }
+
+      const accounts = getAccounts();
+      const duplicateEmail = accounts.some(acc =>
+        acc.email && acc.email.trim().toLowerCase() === email.toLowerCase()
+      );
+
+      if (duplicateEmail) {
+        showAuthError('This email is already registered. Please switch to Log In.');
+        return;
+      }
+
+      showAuthError('');
+      setBusy(signupForm, true);
+      try {
+        // 1) Create the account on the server (single source of truth for every user's data)
+        try {
+          const r = await apiPost('/api/auth/signup', { username, name: fullName, email, mobile: mobile || null, password });
+          if (!r.ok) {
+            showAuthError((r.data && r.data.detail) || 'Could not create the account. Please try again.');
+            if (r.status === 409) applyUsernameBadge({ state: 'taken', message: `@${username} is already taken. You cannot sign in with this username.` });
+            return;
+          }
+          const record = serverUserToRecord(r.data);
+          rememberSyncedAccount(record);
+          unlockPageAfterAuth(record);
+          showToast(`Signed in as @${username}`);
+          return;
+        } catch (_) {
+          // Server unreachable → create a local-only account that syncs later
+        }
+
+        const newAccount = {
+          id: 'acc-' + Date.now(),
+          username,
+          name: fullName,
+          email,
+          password,
+          synced: false,
+          ...(mobile ? { mobile } : {}),
+          loggedInAt: Date.now()
+        };
+        accounts.unshift(newAccount);
+        saveAccounts(accounts);
+        unlockPageAfterAuth(newAccount);
+        showToast(`Signed in as @${username} (offline — will sync when the server is available)`);
+      } finally {
+        setBusy(signupForm, false);
+      }
+    });
+
+    syncPendingAccounts();
+
+    const savedUser = getSavedUser();
+    if (savedUser) {
+      syncUserUI(savedUser);
+      document.body.classList.remove('auth-locked', 'modal-open');
+      authPanel.classList.remove('active');
+      authPanel.setAttribute('aria-hidden', 'true');
+    } else {
+      syncUserUI(null);
+      lockPageWithPortal('login');
+    }
+  })();
+
+  const now = new Date();
+  document.getElementById('todayDate').textContent = new Intl.DateTimeFormat('en-IN', {
+    weekday: 'long', day: '2-digit', month: 'long', year: 'numeric'
+  }).format(now);
+</script>
+</body>
+</html>

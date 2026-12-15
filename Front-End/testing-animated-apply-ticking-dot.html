@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#F2F0F7" />
+  <title>PrepSpace — Upcoming Exams</title>
+  <style>
+    :root {
+      --bg: #F8F8FC;
+      --sidebar: #FFFFFF;
+      --card: #FFFFFF;
+      --primary: #7567A8;
+      --primary-soft: #EEE9FF;
+      --text: #252438;
+      --muted: #68677B;
+      --border: #E7E6EF;
+      --surface: #F5F5FA;
+      --success: #43866D;
+      --warning: #B87932;
+      --danger: #C24C4C;
+      --shadow: 0 8px 24px rgba(43, 36, 76, .065);
+      --radius: 20px;
+    }
+    [data-theme="dark"] {
+      --bg: #14121D;
+      --sidebar: #1D1A29;
+      --card: #282536;
+      --primary: #B7A7FF;
+      --primary-soft: #3A3158;
+      --text: #FAF8FF;
+      --muted: #C2BDCF;
+      --border: #4A455B;
+      --surface: #302C3D;
+      --success: #80BDA2;
+      --warning: #E0AE72;
+      --danger: #EB8686;
+      --shadow: 0 12px 32px rgba(0, 0, 0, .24);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      transition: background .2s, color .2s;
+    }
+    body.modal-open { overflow: hidden; }
+    button { font: inherit; }
+    a { text-decoration: none; color: inherit; }
+
+    .app { min-height: 100vh; }
+    .sidebar {
+      position: fixed; inset: 0 auto 0 0; width: 248px; z-index: 30;
+      background: var(--sidebar); border-right: 1px solid var(--border);
+      padding: 27px 17px 20px; display: flex; flex-direction: column;
+      transition: transform .25s ease, background .2s;
+    }
+    .brand { display: flex; align-items: center; gap: 11px; padding: 0 11px 31px; }
+    .brand-mark {
+      width: 39px; height: 39px; border-radius: 13px; display: grid; place-items: center;
+      color: white; font-weight: 800; font-size: 18px;
+      background: linear-gradient(145deg, #8D72F0, #6045B8);
+      box-shadow: 0 7px 16px rgba(137,128,173,.24);
+    }
+    .brand-name { font-size: 18px; font-weight: 760; letter-spacing: -.6px; }
+    .brand-name span { color: var(--primary); }
+    .nav-label { color: var(--muted); font-size: 10px; font-weight: 750; letter-spacing: 1.35px; padding: 0 13px; margin: 5px 0 11px; }
+    .nav-list { display: grid; gap: 5px; }
+    .nav-link {
+      border: 0; width: 100%; display: flex; align-items: center; gap: 13px;
+      color: var(--muted); background: transparent; border-radius: 12px;
+      padding: 11px 13px; text-align: left; cursor: pointer; font-size: 13px; font-weight: 570;
+      transition: .18s ease;
+    }
+    .nav-link:hover { color: var(--text); background: var(--surface); }
+    .nav-link.active { color: var(--primary); background: var(--primary-soft); font-weight: 750; }
+    .nav-icon { width: 19px; text-align: center; font-size: 16px; line-height: 1; }
+    .sidebar-bottom { margin-top: auto; }
+    .upgrade {
+      background: var(--primary-soft); border: 1px solid var(--border);
+      border-radius: 16px; padding: 15px; margin: 12px 4px 17px;
+    }
+    .upgrade-icon { font-size: 20px; margin-bottom: 9px; }
+    .upgrade strong { display: block; font-size: 12px; margin-bottom: 5px; }
+    .upgrade p { color: var(--muted); font-size: 11px; line-height: 1.5; margin: 0 0 12px; }
+    .upgrade a.cta-link {
+      display: inline-block; border-radius: 9px; padding: 8px 11px;
+      background: var(--primary); color: white; font-size: 11px; font-weight: 700;
+    }
+    [data-theme="dark"] .upgrade a.cta-link { color: #14121D; }
+    .profile { border-top: 1px solid var(--border); padding: 16px 7px 0; display: flex; align-items: center; gap: 10px; }
+    .avatar { width: 35px; height: 35px; border-radius: 50%; display: grid; place-items: center; background: #E7C9B8; color: #57392D; font-size: 12px; font-weight: 800; flex: 0 0 auto; }
+    .profile-info { min-width: 0; flex: 1; }
+    .profile-info strong { display: block; font-size: 12px; }
+    .profile-info span { display: block; color: var(--muted); font-size: 10px; margin-top: 3px; }
+
+    .main { margin-left: 248px; padding: 31px 38px 56px; max-width: 1700px; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 28px; }
+    .mobile-brand { display: none; align-items: center; gap: 9px; font-weight: 760; }
+    .mobile-brand .brand-mark { width: 32px; height: 32px; border-radius: 10px; font-size: 15px; }
+    .breadcrumb { color: var(--muted); font-size: 12px; }
+    .top-actions { display: flex; align-items: center; gap: 10px; }
+    .icon-btn {
+      width: 39px; height: 39px; border: 1px solid var(--border); border-radius: 12px;
+      background: var(--card); color: var(--text); display: grid; place-items: center; cursor: pointer; position: relative;
+    }
+    .notification-dot { position: absolute; top: 8px; right: 8px; width: 6px; height: 6px; background: #D98282; border: 1px solid var(--card); border-radius: 50%; }
+    .mobile-menu { display: none; }
+
+    /* A. Top Welcome Section */
+    .welcome { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 22px; }
+    .eyebrow { color: var(--primary); font-size: 11px; font-weight: 750; letter-spacing: 1.2px; text-transform: uppercase; margin-bottom: 8px; }
+    h1 { margin: 0; font-size: clamp(26px, 3vw, 35px); letter-spacing: -1.15px; line-height: 1.15; }
+    .welcome p { color: var(--muted); font-size: 13.5px; margin: 9px 0 0; }
+    .date-pill { color: var(--muted); background: var(--card); border: 1px solid var(--border); padding: 10px 13px; border-radius: 11px; font-size: 11px; white-space: nowrap; }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 22px; }
+    .stat-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; box-shadow: var(--shadow); min-width: 0; }
+    .stat-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .stat-label { color: var(--muted); font-size: 12px; font-weight: 650; }
+    .stat-icon { width: 32px; height: 32px; border-radius: 10px; background: var(--primary-soft); color: var(--primary); display: grid; place-items: center; font-size: 15px; }
+    .stat-value { font-size: 29px; font-weight: 780; letter-spacing: -.9px; margin-top: 10px; font-variant-numeric: tabular-nums; }
+
+    /* Controls & Tall Rectangular Exam Cards */
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+    .filter-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .filter-pill {
+      border: 1px solid var(--border); background: var(--card); color: var(--muted);
+      border-radius: 999px; padding: 8px 14px; font-size: 12px; font-weight: 650; cursor: pointer;
+    }
+    .filter-pill.active {
+      background: var(--primary-soft); color: var(--primary); border-color: var(--primary); font-weight: 750;
+    }
+    .search-input {
+      border: 1px solid var(--border); background: var(--card); color: var(--text);
+      border-radius: 12px; padding: 9px 14px; font-size: 12.5px; min-width: 230px; outline: none;
+    }
+    .search-input:focus { border-color: var(--primary); }
+
+    .exams-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(195px, 1fr));
+      gap: 16px;
+    }
+    .exam-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 16px;
+      box-shadow: var(--shadow);
+      min-height: 330px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+      text-align: left;
+      transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+    }
+    .exam-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--primary);
+    }
+    .exam-card-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .status-badge {
+      font-size: 10px; font-weight: 750; padding: 4px 9px; border-radius: 8px;
+      text-transform: uppercase; letter-spacing: .5px;
+    }
+    .status-open { background: rgba(67, 134, 109, .14); color: var(--success); }
+    .status-closing { background: rgba(184, 121, 50, .15); color: var(--warning); }
+    .status-upcoming { background: var(--primary-soft); color: var(--primary); }
+
+    /* Small ticking dot on Closing Soon exam cards */
+    .exam-card .status-closing {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .exam-card .status-closing::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      flex: 0 0 7px;
+      border-radius: 50%;
+      background: currentColor;
+      box-shadow: 0 0 0 0 rgba(184, 121, 50, .42);
+      animation: closingDotTick 1.35s ease-out infinite;
+    }
+    @keyframes closingDotTick {
+      0% { box-shadow: 0 0 0 0 rgba(184, 121, 50, .42); transform: scale(.9); }
+      65% { box-shadow: 0 0 0 6px rgba(184, 121, 50, 0); transform: scale(1); }
+      100% { box-shadow: 0 0 0 0 rgba(184, 121, 50, 0); transform: scale(.9); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .exam-card .status-closing::before { animation: none; }
+    }
+    .exam-body-name { margin: 0; font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+    .exam-title { margin: 4px 0 0; font-size: 16px; font-weight: 760; line-height: 1.25; }
+    .exam-brief { margin: 8px 0 0; font-size: 12px; color: var(--muted); line-height: 1.45; }
+    .exam-meta-stack {
+      display: grid; gap: 7px; padding-top: 10px; border-top: 1px solid var(--border);
+      font-size: 11px; color: var(--muted);
+    }
+    .exam-meta-row strong { color: var(--text); font-weight: 650; }
+    .exam-card-cta {
+      width: 100%; border: 0; border-radius: 11px; padding: 9px 12px;
+      background: var(--primary-soft); color: var(--primary);
+      font-size: 11.5px; font-weight: 750; cursor: pointer;
+    }
+
+    /* Exam Information Overlay */
+    .detail-panel {
+      position: fixed; inset: 0; z-index: 50; display: none;
+      align-items: center; justify-content: center; padding: 28px;
+      background: rgba(14, 12, 22, 0.62); backdrop-filter: blur(5px);
+    }
+    [data-theme="dark"] .detail-panel { background: rgba(8, 7, 14, 0.78); }
+    .detail-panel.active { display: flex; }
+
+    .detail-dialog {
+      width: min(1120px, 100%);
+      min-height: 620px;
+      max-height: calc(100vh - 56px);
+      display: flex;
+      flex-direction: column;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 26px;
+      box-shadow: 0 28px 70px rgba(14, 12, 22, 0.42);
+      overflow: hidden;
+    }
+
+    .detail-header {
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 18px;
+      padding: 32px 44px 24px;
+      border-bottom: 1px solid var(--border);
+      background: var(--card);
+      flex: 0 0 auto;
+    }
+    .detail-header-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .detail-body-tag {
+      font-size: 12px; font-weight: 700; color: var(--muted);
+      text-transform: uppercase; letter-spacing: .6px;
+    }
+    .detail-header h2 { margin: 8px 0 0; font-size: 28px; font-weight: 780; letter-spacing: -.65px; line-height: 1.2; }
+    .close-btn {
+      width: 40px; height: 40px; border: 1px solid var(--border); background: var(--surface); color: var(--text);
+      border-radius: 12px; font-size: 16px; font-weight: 700; cursor: pointer; display: grid; place-items: center; flex: 0 0 auto;
+    }
+    .close-btn:hover { border-color: var(--primary); color: var(--primary); }
+
+    .detail-scroll {
+      overflow-y: auto;
+      padding: 30px 44px 34px;
+      flex: 1 1 auto;
+    }
+
+    .quick-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 26px;
+      padding: 22px 26px;
+      margin-bottom: 14px;
+      border-radius: 18px;
+      background: var(--surface);
+    }
+    .quick-item-label {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 750;
+      text-transform: uppercase;
+      letter-spacing: .7px;
+      color: var(--primary);
+      margin-bottom: 7px;
+    }
+    .quick-item-val {
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1.55;
+      color: var(--text);
+    }
+
+    .spec-list {
+      display: flex;
+      flex-direction: column;
+    }
+    .spec-row {
+      display: grid;
+      grid-template-columns: 230px minmax(0, 1fr);
+      gap: 28px;
+      padding: 24px 0;
+      border-bottom: 1px solid var(--border);
+      align-items: baseline;
+    }
+    .spec-row:last-child { border-bottom: 0; padding-bottom: 4px; }
+    .spec-label {
+      font-size: 13px;
+      font-weight: 720;
+      color: var(--muted);
+      letter-spacing: .1px;
+    }
+    .spec-value {
+      margin: 0;
+      font-size: 14.5px;
+      line-height: 1.68;
+      color: var(--text);
+    }
+
+    .stage-flow {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .stage-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 15px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 13.5px;
+      font-weight: 680;
+    }
+    .stage-num {
+      width: 20px; height: 20px; border-radius: 50%;
+      background: var(--primary); color: #fff;
+      font-size: 11.5px; font-weight: 800;
+      display: grid; place-items: center;
+    }
+    [data-theme="dark"] .stage-num { color: #14121D; }
+    .stage-arrow { color: var(--muted); font-size: 14px; font-weight: 700; }
+
+    .detail-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 14px;
+      padding: 20px 44px;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      flex: 0 0 auto;
+    }
+    .btn-primary {
+      position: relative;
+      isolation: isolate;
+      overflow: hidden;
+      border: 0;
+      border-radius: 12px;
+      padding: 12px 22px;
+      background: linear-gradient(115deg, #7567A8 0%, #8D72F0 48%, #6045B8 100%);
+      background-size: 180% 180%;
+      color: #fff;
+      font-size: 13.5px;
+      font-weight: 750;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 6px 16px rgba(117, 103, 168, .24);
+      transition: transform .25s cubic-bezier(.2,.8,.2,1),
+                  box-shadow .25s ease, background-position .45s ease;
+      animation: applyButtonGlow 3.8s ease-in-out infinite;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .btn-primary::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      top: -60%;
+      left: -75%;
+      width: 48%;
+      height: 220%;
+      transform: rotate(24deg);
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,.34), transparent);
+      transition: left .65s cubic-bezier(.2,.8,.2,1);
+      pointer-events: none;
+    }
+    .btn-primary:hover {
+      transform: translateY(-3px);
+      background-position: 100% 50%;
+      box-shadow: 0 11px 25px rgba(117, 103, 168, .36);
+    }
+    .btn-primary:hover::before { left: 135%; }
+    .btn-primary:active {
+      transform: translateY(-1px) scale(.98);
+      box-shadow: 0 4px 10px rgba(117, 103, 168, .24);
+    }
+    .btn-primary:focus-visible {
+      outline: 3px solid color-mix(in srgb, var(--primary) 35%, transparent);
+      outline-offset: 4px;
+    }
+    .btn-primary::after {
+      content: "→";
+      display: inline-block;
+      transition: transform .25s ease;
+    }
+    .btn-primary:hover::after { transform: translateX(4px); }
+    [data-theme="dark"] .btn-primary {
+      color: #14121D;
+      box-shadow: 0 6px 18px rgba(183, 167, 255, .16);
+    }
+    [data-theme="dark"] .btn-primary:hover {
+      box-shadow: 0 11px 26px rgba(183, 167, 255, .25);
+    }
+    @keyframes applyButtonGlow {
+      0%, 100% { box-shadow: 0 6px 16px rgba(117, 103, 168, .20); }
+      50% { box-shadow: 0 8px 21px rgba(117, 103, 168, .32); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .btn-primary { animation: none; transition: none; }
+      .btn-primary::before, .btn-primary::after { transition: none; }
+    }
+    .btn-soft {
+      border: 1px solid var(--border); border-radius: 12px; padding: 12px 18px;
+      background: var(--card); color: var(--primary); font-size: 13.5px; font-weight: 750;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-soft:hover { border-color: var(--primary); }
+
+    .empty-note {
+      grid-column: 1 / -1;
+      padding: 28px;
+      border-radius: 16px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 13.5px;
+    }
+
+    .toast { position: fixed; bottom: 22px; left: 50%; transform: translate(-50%, 20px); background: var(--text); color: var(--card); padding: 11px 16px; border-radius: 11px; font-size: 12px; opacity: 0; pointer-events: none; transition: .25s; z-index: 70; box-shadow: var(--shadow); }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    .overlay { display: none; }
+
+    @media (max-width: 1320px) {
+      .exams-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .exam-card { min-height: 290px; }
+    }
+    @media (max-width: 1100px) {
+      .main { margin-left: 225px; padding: 27px 25px 42px; }
+      .sidebar { width: 225px; }
+    }
+    @media (max-width: 800px) {
+      .sidebar { transform: translateX(-100%); width: 270px; box-shadow: 15px 0 40px rgba(0,0,0,.12); }
+      .sidebar.open { transform: translateX(0); }
+      .overlay.show { display: block; position: fixed; inset: 0; background: rgba(14,12,22,.38); z-index: 20; }
+      .main { margin-left: 0; padding: 19px 20px 100px; }
+      .mobile-menu { display: grid; }
+      .mobile-brand { display: flex; }
+      .breadcrumb { display: none; }
+      .welcome { display: block; }
+      .date-pill { display: inline-block; margin-top: 12px; }
+      .stats-grid { grid-template-columns: 1fr; }
+      .exams-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .exam-card { min-height: 260px; }
+      .detail-panel { padding: 16px; }
+      .detail-dialog { min-height: auto; max-height: calc(100vh - 32px); }
+      .quick-strip { grid-template-columns: 1fr; gap: 14px; }
+      .spec-row { grid-template-columns: 1fr; gap: 6px; padding: 15px 0; }
+      .detail-header, .detail-scroll, .detail-footer { padding-left: 20px; padding-right: 20px; }
+    }
+    @media (max-width: 520px) {
+      .exams-grid { grid-template-columns: 1fr; }
+      .exam-card { min-height: auto; }
+      .search-input { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand"><div class="brand-mark">P</div><div class="brand-name">Prep<span>Space</span></div></div>
+    <div class="nav-label">LEARN</div>
+    <nav class="nav-list" aria-label="Main navigation">
+      <a class="nav-link" href="index.html"><span class="nav-icon">⌂</span>Overview</a>
+      <a class="nav-link active" href="explore-exams.html"><span class="nav-icon">⌕</span>Explore Exams</a>
+      <a class="nav-link" href="practice.html"><span class="nav-icon">✎</span>Practice</a>
+      <a class="nav-link" href="mock-tests.html"><span class="nav-icon">◷</span>Mock Tests</a>
+      <a class="nav-link" href="previous-papers.html"><span class="nav-icon">▧</span>Previous Papers</a>
+      <a class="nav-link" href="study-planner.html"><span class="nav-icon">▦</span>Study Planner</a>
+      <a class="nav-link" href="analytics.html"><span class="nav-icon">▥</span>Analytics</a>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="nav-label">PREFERENCES</div>
+      <a class="nav-link" href="settings.html"><span class="nav-icon">⚙</span>Settings</a>
+      <div class="upgrade">
+        <div class="upgrade-icon">✦</div>
+        <strong>Make every session count</strong>
+        <p>Build a consistent routine and keep your preparation on track.</p>
+        <a class="cta-link" href="study-planner.html">Explore your plan</a>
+      </div>
+      <div class="profile">
+        <div class="avatar">GS</div>
+        <div class="profile-info"><strong>Govind Shelke</strong><span>Free learner</span></div>
+        <span style="color:var(--muted)">···</span>
+      </div>
+    </div>
+  </aside>
+  <div class="overlay" id="overlay"></div>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="mobile-brand"><button class="icon-btn mobile-menu" id="menuButton" aria-label="Open menu">☰</button><div class="brand-mark">P</div><span>PrepSpace</span></div>
+      <div class="breadcrumb">Workspace <span style="padding:0 7px;color:var(--border)">/</span> <strong style="color:var(--text)">Explore Exams</strong></div>
+      <div class="top-actions">
+        <button class="icon-btn" id="themeButton" aria-label="Toggle dark mode" title="Toggle theme">☾</button>
+        <button class="icon-btn" id="notificationButton" aria-label="Notifications" title="Notifications">♧<i class="notification-dot"></i></button>
+      </div>
+    </header>
+
+    <section class="welcome">
+      <div>
+        <div class="eyebrow">EXAM DISCOVERY</div>
+        <h1>Upcoming Exams <span aria-hidden="true">🎯</span></h1>
+        <p>Find your next opportunity. Stay updated and never miss an important exam date.</p>
+      </div>
+      <div class="date-pill">Click any exam card for full details</div>
+    </section>
+
+    <section class="stats-grid" aria-label="Exam status summary">
+      <article class="stat-card">
+        <div class="stat-top"><span class="stat-label">Upcoming exams</span><span class="stat-icon">◈</span></div>
+        <div class="stat-value">24</div>
+      </article>
+      <article class="stat-card">
+        <div class="stat-top"><span class="stat-label">Applications open</span><span class="stat-icon">✦</span></div>
+        <div class="stat-value">08</div>
+      </article>
+      <article class="stat-card">
+        <div class="stat-top"><span class="stat-label">Closing soon</span><span class="stat-icon">◷</span></div>
+        <div class="stat-value">05</div>
+      </article>
+    </section>
+
+    <div class="toolbar">
+      <div class="filter-row" id="statusFilters">
+        <button class="filter-pill active" data-status="All">All</button>
+        <button class="filter-pill" data-status="Open">Applications Open</button>
+        <button class="filter-pill" data-status="Closing Soon">Closing Soon</button>
+        <button class="filter-pill" data-status="Upcoming">Upcoming</button>
+      </div>
+      <input type="search" class="search-input" id="examSearch" placeholder="Search exam name or body..." aria-label="Search exams" />
+    </div>
+
+    <section class="exams-grid" id="examsGrid" aria-label="Upcoming exams list"></section>
+  </main>
+</div>
+
+<!-- Exam Information Overlay -->
+<div class="detail-panel" id="detailPanel" role="dialog" aria-modal="true" aria-labelledby="detailTitle" aria-live="polite">
+  <div class="detail-dialog" id="detailDialog">
+    <div class="detail-header">
+      <div>
+        <div class="detail-header-meta">
+          <span class="status-badge" id="detailStatusBadge">Upcoming</span>
+          <span class="detail-body-tag" id="detailBodyTag">Conducting Body</span>
+        </div>
+        <h2 id="detailTitle">Exam Title</h2>
+      </div>
+      <button type="button" class="close-btn" id="closeDetailBtn" aria-label="Close details">✕</button>
+    </div>
+
+    <div class="detail-scroll" id="detailScroll">
+      <div class="quick-strip">
+        <div>
+          <span class="quick-item-label">Application Window</span>
+          <div class="quick-item-val" id="secAppWindow"></div>
+        </div>
+        <div>
+          <span class="quick-item-label">Age Limit</span>
+          <div class="quick-item-val" id="secAgeLimit"></div>
+        </div>
+        <div>
+          <span class="quick-item-label">Application Fee</span>
+          <div class="quick-item-val" id="secFee"></div>
+        </div>
+      </div>
+
+      <div class="spec-list">
+        <div class="spec-row">
+          <div class="spec-label">Important Dates</div>
+          <p class="spec-value" id="secImportantDates"></p>
+        </div>
+
+        <div class="spec-row">
+          <div class="spec-label">Eligibility Criteria</div>
+          <p class="spec-value" id="secEligibility"></p>
+        </div>
+
+        <div class="spec-row">
+          <div class="spec-label">Exam Pattern</div>
+          <p class="spec-value" id="secPattern"></p>
+        </div>
+
+        <div class="spec-row">
+          <div class="spec-label">Selection Process</div>
+          <div class="stage-flow" id="secSelection"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="detail-footer">
+      <a class="btn-soft" href="mock-tests.html">Practice Mock Tests</a>
+      <a class="btn-soft" id="secOfficialWebsite" href="#" target="_blank" rel="noopener noreferrer">Official Website ↗</a>
+      <a class="btn-primary" id="secApplyLink" href="#" target="_blank" rel="noopener noreferrer">Apply Now</a>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+  const root = document.documentElement;
+  const themeButton = document.getElementById('themeButton');
+  const sidebar = document.getElementById('sidebar');
+  const overlay = document.getElementById('overlay');
+  const toast = document.getElementById('toast');
+  const detailPanel = document.getElementById('detailPanel');
+  const closeDetailBtn = document.getElementById('closeDetailBtn');
+  let toastTimer;
+  let lastTriggerEl = null;
+
+  const savedTheme = localStorage.getItem('prepspace-theme');
+  if (savedTheme === 'dark') root.setAttribute('data-theme', 'dark');
+  updateThemeIcon();
+
+  function updateThemeIcon() {
+    const dark = root.getAttribute('data-theme') === 'dark';
+    themeButton.textContent = dark ? '☀' : '☾';
+    themeButton.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
+  }
+  themeButton.addEventListener('click', () => {
+    const dark = root.getAttribute('data-theme') === 'dark';
+    if (dark) root.removeAttribute('data-theme');
+    else root.setAttribute('data-theme', 'dark');
+    localStorage.setItem('prepspace-theme', dark ? 'light' : 'dark');
+    updateThemeIcon();
+  });
+
+  function showToast(msg) {
+    toast.textContent = msg;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 2400);
+  }
+
+  document.getElementById('menuButton').addEventListener('click', () => {
+    sidebar.classList.add('open');
+    overlay.classList.add('show');
+  });
+  function closeMenu() {
+    sidebar.classList.remove('open');
+    overlay.classList.remove('show');
+  }
+  overlay.addEventListener('click', closeMenu);
+  document.getElementById('notificationButton').addEventListener('click', () =>
+    showToast('You’re all caught up — no new notifications.')
+  );
+
+  const examsData = [
+    {
+      id: 'rrb-clerk-prelims',
+      status: 'Open',
+      body: 'IBPS RRB',
+      title: 'IBPS RRB Clerk (Office Assistant)',
+      brief: 'Regional Rural Bank clerical cadre recruitment with Reasoning & Numerical Ability focus.',
+      appWindowLabel: 'Check portal for window',
+      examDateLabel: 'Prelims / Mains cycle',
+      importantDates: 'Preliminary Exam, Main Exam, and Provisional Allotment dates as published in the official IBPS RRB calendar.',
+      appStartAndLast: 'Application opening & closing dates per active IBPS RRB schedule.',
+      eligibility: 'Bachelor’s degree in any discipline from a recognized university; proficiency in the local language of the applied State/UT.',
+      ageLimit: '18–28 years (subject to category relaxations per notification).',
+      applicationFee: 'As notified by IBPS for SC/ST/PwBD & General/OBC/EWS (online).',
+      examPattern: 'Prelims: 80 questions (40 Reasoning + 40 Numerical Ability), 80 marks, 45 mins, -0.25 penalty. Mains: 200 questions, 200 marks, 120 mins.',
+      selectionSteps: ['Preliminary Exam', 'Main Exam', 'Local Language Test'],
+      officialWebsiteUrl: 'https://www.ibps.in/',
+      applyUrl: 'https://www.ibps.in/'
+    },
+    {
+      id: 'rrb-po-scale-1',
+      status: 'Closing Soon',
+      body: 'IBPS RRB',
+      title: 'IBPS RRB PO (Officer Scale-I)',
+      brief: 'Junior management banking officer posts in Regional Rural Banks across states.',
+      appWindowLabel: 'Closing window soon',
+      examDateLabel: 'Officer cycle',
+      importantDates: 'Pre-exam training, Preliminary Exam, Main Exam, and Interview schedule per IBPS RRB notification.',
+      appStartAndLast: 'Closing soon — check the active IBPS RRB recruitment link.',
+      eligibility: 'Bachelor’s degree in any discipline from a recognized university; local language familiarity helpful.',
+      ageLimit: '18–30 years (subject to category relaxations per notification).',
+      applicationFee: 'As notified by IBPS for reserved and unreserved categories.',
+      examPattern: 'Prelims: 80 questions (40 Reasoning + 40 Quantitative Aptitude), 80 marks, 45 mins, -0.25 penalty. Mains + Interview.',
+      selectionSteps: ['Preliminary Exam', 'Main Exam', 'Personal Interview'],
+      officialWebsiteUrl: 'https://www.ibps.in/',
+      applyUrl: 'https://www.ibps.in/'
+    },
+    {
+      id: 'sbi-clerk-ja',
+      status: 'Upcoming',
+      body: 'State Bank of India',
+      title: 'SBI Clerk (Junior Associate)',
+      brief: 'Customer support and sales clerical recruitment across State Bank of India branches.',
+      appWindowLabel: 'Expected shortly',
+      examDateLabel: 'Tentative cycle',
+      importantDates: 'Registration, Preliminary Exam, Main Exam, and Local Language test dates announced on SBI Careers.',
+      appStartAndLast: 'Announced with the official SBI Junior Associate notification.',
+      eligibility: 'Graduation in any discipline from a recognized university (final-year students subject to passing cutoff date).',
+      ageLimit: '20–28 years (with prescribed category age relaxations).',
+      applicationFee: 'As notified by SBI (exempted/concessional for SC/ST/PwBD/ESM).',
+      examPattern: 'Prelims: 100 questions (English, Numerical Ability, Reasoning), 100 marks, 60 mins, -0.25 penalty. Mains: 190 questions, 200 marks.',
+      selectionSteps: ['Preliminary Exam', 'Main Exam', 'Local Language Proficiency'],
+      officialWebsiteUrl: 'https://sbi.co.in/web/careers',
+      applyUrl: 'https://sbi.co.in/web/careers'
+    },
+    {
+      id: 'ibps-clerk-csa',
+      status: 'Open',
+      body: 'IBPS',
+      title: 'IBPS Clerk (Customer Service)',
+      brief: 'Public sector bank clerical cadre recruitment across participating banks.',
+      appWindowLabel: 'Active notification',
+      examDateLabel: 'Prelims & Mains',
+      importantDates: 'Online registration, PET (if applicable), Prelims, and Mains dates published by IBPS.',
+      appStartAndLast: 'Open registration dates listed in the active IBPS CRP Clerk notice.',
+      eligibility: 'Degree (Graduation) in any discipline from a recognized university and computer literacy.',
+      ageLimit: '20–28 years (subject to category relaxations per notification).',
+      applicationFee: 'As notified by IBPS per category through online payment.',
+      examPattern: 'Prelims: 100 objective questions, 100 marks, 60 mins (-0.25 negative marking). Mains: objective test across 4 sections.',
+      selectionSteps: ['Preliminary Exam', 'Main Exam', 'Provisional Allotment'],
+      officialWebsiteUrl: 'https://www.ibps.in/',
+      applyUrl: 'https://www.ibps.in/'
+    },
+    {
+      id: 'sbi-po',
+      status: 'Upcoming',
+      body: 'State Bank of India',
+      title: 'SBI Probationary Officer',
+      brief: 'Entry-level officer management role in SBI with high-weightage DI & Reasoning.',
+      appWindowLabel: 'Upcoming notification',
+      examDateLabel: 'Phase I – III cycle',
+      importantDates: 'Application, Phase-I Prelims, Phase-II Mains & Descriptive, and Phase-III Psychometric/GD/Interview dates.',
+      appStartAndLast: 'Dates announced when SBI releases the Probationary Officer notice.',
+      eligibility: 'Graduation in any discipline from a recognized university (or final year/semester subject to cutoff date).',
+      ageLimit: '21–30 years (with category relaxations per notification).',
+      applicationFee: 'As notified by SBI for General/EWS/OBC and SC/ST/PwBD.',
+      examPattern: 'Phase-I Prelims (100 marks, 60 mins) → Phase-II Mains (Objective + Descriptive) → Phase-III Interview/Group Exercise.',
+      selectionSteps: ['Phase-I Prelims', 'Phase-II Mains & Descriptive', 'Psychometric, GE & Interview'],
+      officialWebsiteUrl: 'https://sbi.co.in/web/careers',
+      applyUrl: 'https://sbi.co.in/web/careers'
+    }
+  ];
+
+  let activeStatus = 'All';
+  let searchQuery = '';
+
+  function badgeClass(status) {
+    if (status === 'Open') return 'status-badge status-open';
+    if (status === 'Closing Soon') return 'status-badge status-closing';
+    return 'status-badge status-upcoming';
+  }
+
+  function renderExamsGrid() {
+    const grid = document.getElementById('examsGrid');
+    const q = searchQuery.trim().toLowerCase();
+    const filtered = examsData.filter(item => {
+      const statusOk = activeStatus === 'All' || item.status === activeStatus;
+      const textOk = !q || item.title.toLowerCase().includes(q) || item.body.toLowerCase().includes(q) || item.brief.toLowerCase().includes(q);
+      return statusOk && textOk;
+    });
+
+    if (!filtered.length) {
+      grid.innerHTML = `<div class="empty-note">No exams match your current filter.</div>`;
+      return;
+    }
+
+    grid.innerHTML = filtered.map(exam => `
+      <article class="exam-card" tabindex="0" role="button" data-exam-id="${exam.id}" aria-label="Open details for ${exam.title}">
+        <div>
+          <div class="exam-card-top">
+            <span class="${badgeClass(exam.status)}">${exam.status}</span>
+          </div>
+          <p class="exam-body-name" style="margin-top:12px;">${exam.body}</p>
+          <h3 class="exam-title">${exam.title}</h3>
+          <p class="exam-brief">${exam.brief}</p>
+        </div>
+        <div>
+          <div class="exam-meta-stack">
+            <div class="exam-meta-row"><strong>Apply:</strong> ${exam.appWindowLabel}</div>
+            <div class="exam-meta-row"><strong>Schedule:</strong> ${exam.examDateLabel}</div>
+          </div>
+          <button type="button" class="exam-card-cta" style="margin-top:12px;" data-open-exam="${exam.id}">View Details →</button>
+        </div>
+      </article>
+    `).join('');
+  }
+
+  function openExamOverlay(examId, triggerEl = null) {
+    const exam = examsData.find(e => e.id === examId);
+    if (!exam) return;
+    lastTriggerEl = triggerEl;
+
+    const badge = document.getElementById('detailStatusBadge');
+    badge.className = badgeClass(exam.status);
+    badge.textContent = exam.status;
+
+    document.getElementById('detailBodyTag').textContent = exam.body;
+    document.getElementById('detailTitle').textContent = exam.title;
+    document.getElementById('secAppWindow').textContent = exam.appStartAndLast;
+    document.getElementById('secAgeLimit').textContent = exam.ageLimit;
+    document.getElementById('secFee').textContent = exam.applicationFee;
+    document.getElementById('secImportantDates').textContent = exam.importantDates;
+    document.getElementById('secEligibility').textContent = exam.eligibility;
+    document.getElementById('secPattern').textContent = exam.examPattern;
+
+    const selectionEl = document.getElementById('secSelection');
+    selectionEl.innerHTML = exam.selectionSteps
+      .map((step, idx) => `
+        <span class="stage-pill"><span class="stage-num">${idx + 1}</span>${step}</span>
+        ${idx < exam.selectionSteps.length - 1 ? '<span class="stage-arrow" aria-hidden="true">→</span>' : ''}
+      `)
+      .join('');
+
+    document.getElementById('secOfficialWebsite').href = exam.officialWebsiteUrl;
+    document.getElementById('secApplyLink').href = exam.applyUrl;
+
+    document.body.classList.add('modal-open');
+    detailPanel.classList.add('active');
+    document.getElementById('detailScroll').scrollTop = 0;
+    closeDetailBtn.focus();
+  }
+
+  function closeExamOverlay() {
+    detailPanel.classList.remove('active');
+    document.body.classList.remove('modal-open');
+    if (lastTriggerEl && typeof lastTriggerEl.focus === 'function') {
+      lastTriggerEl.focus();
+      lastTriggerEl = null;
+    }
+  }
+
+  document.getElementById('statusFilters').addEventListener('click', (e) => {
+    const pill = e.target.closest('.filter-pill');
+    if (!pill) return;
+    activeStatus = pill.dataset.status;
+    document.querySelectorAll('#statusFilters .filter-pill').forEach(b => b.classList.toggle('active', b === pill));
+    renderExamsGrid();
+  });
+
+  document.getElementById('examSearch').addEventListener('input', (e) => {
+    searchQuery = e.target.value;
+    renderExamsGrid();
+  });
+
+  document.getElementById('examsGrid').addEventListener('click', (e) => {
+    const card = e.target.closest('[data-exam-id]');
+    if (card) openExamOverlay(card.dataset.examId, card);
+  });
+
+  document.getElementById('examsGrid').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      const card = e.target.closest('[data-exam-id]');
+      if (card) {
+        e.preventDefault();
+        openExamOverlay(card.dataset.examId, card);
+      }
+    }
+  });
+
+  closeDetailBtn.addEventListener('click', closeExamOverlay);
+  detailPanel.addEventListener('click', (e) => {
+    if (e.target === detailPanel) closeExamOverlay();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && detailPanel.classList.contains('active')) closeExamOverlay();
+  });
+
+  renderExamsGrid();
+</script>
+</body>
+</html>

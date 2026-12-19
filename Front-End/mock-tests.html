@@ -576,7 +576,7 @@
 
   async function loadTestsFromBackend() {
     try {
-      const res = await fetch(`${API_BASE}/api/tests`, { signal: AbortSignal.timeout(1800) });
+      const res = await fetch(`${API_BASE}/api/tests`, { signal: AbortSignal.timeout(10000) });
       if (!res.ok) throw new Error('Failed to fetch tests');
       const dbTests = await res.json();
       if (Array.isArray(dbTests) && dbTests.length > 0) {
@@ -706,7 +706,7 @@
       const userQuery = activeUser && activeUser.username ? `?user=${encodeURIComponent(activeUser.username)}` : '';
       const res = await fetch(`${API_BASE}/api/attempts/start/${encodeURIComponent(mockId)}${userQuery}`, {
         method: 'POST',
-        signal: AbortSignal.timeout(2200)
+        signal: AbortSignal.timeout(20000)
       });
       if (res.ok) {
         const data = await res.json();
@@ -822,7 +822,7 @@
           reviewed,
           time_spent: timeSpent
         }),
-        signal: AbortSignal.timeout(2500)
+        signal: AbortSignal.timeout(15000)
       });
       if (res.ok) {
         const graded = await res.json();

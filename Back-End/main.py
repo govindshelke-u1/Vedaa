@@ -5,7 +5,7 @@ import re
 import secrets
 import uuid
 from contextlib import asynccontextmanager
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import mysql.connector
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
@@ -259,7 +259,10 @@ def login(payload: LoginPayload):
 def list_tests():
     conn = get_conn()
     cur = conn.cursor(dictionary=True)
-    cur.execute("SELECT * FROM tests")
+    cur.execute(
+        "SELECT t.*, (SELECT COUNT(*) FROM questions q WHERE q.test_id = t.id) AS question_count "
+        "FROM tests t"
+    )
     rows = cur.fetchall()
     cur.close()
     conn.close()
@@ -449,6 +452,8 @@ def empty_analytics() -> dict:
         "recent_attempts": [],
         "topic_stats": [],
         "section_stats": [],
+        "attempted_test_ids": [],
+        "activity": [],
     }
 
 
@@ -542,6 +547,38 @@ def build_user_analytics(cur, user_id: str) -> dict:
         (user_id,),
     )
     result["total_time_sec"] = int(cur.fetchone()["total_sec"] or 0)
+
+    # Tests this user has already submitted (used to suggest tests they have not tried yet)
+    cur.execute(
+        "SELECT DISTINCT test_id FROM attempts WHERE user_id = %s AND submitted_at IS NOT NULL",
+        (user_id,),
+    )
+    result["attempted_test_ids"] = [r["test_id"] for r in cur.fetchall()]
+
+    # One row per submitted attempt in the last 60 days (the dashboard groups these by the user's local day)
+    cur.execute(
+        """
+        SELECT a.id, a.submitted_at,
+               COALESCE(SUM(aa.time_spent_sec), 0) AS time_sec,
+               COALESCE(SUM(CASE WHEN aa.selected_index IS NOT NULL THEN 1 ELSE 0 END), 0) AS attempted,
+               COALESCE(SUM(CASE WHEN aa.is_correct = 1 THEN 1 ELSE 0 END), 0) AS correct
+        FROM attempts a
+        LEFT JOIN attempt_answers aa ON aa.attempt_id = a.id
+        WHERE a.user_id = %s AND a.submitted_at IS NOT NULL AND a.submitted_at >= %s
+        GROUP BY a.id, a.submitted_at
+        ORDER BY a.submitted_at
+        """,
+        (user_id, utcnow() - timedelta(days=60)),
+    )
+    result["activity"] = [
+        {
+            "submitted_at": r["submitted_at"],
+            "time_sec": int(r["time_sec"] or 0),
+            "attempted": int(r["attempted"] or 0),
+            "correct": int(r["correct"] or 0),
+        }
+        for r in cur.fetchall()
+    ]
     return result
 
 

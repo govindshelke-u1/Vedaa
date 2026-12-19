@@ -464,7 +464,21 @@
         animation: none !important;
       }
     }
-  </style>
+  
+    /* ---- Loading + dashboard states ---- */
+    .loading-overlay { position: fixed; inset: 0; z-index: 1000; display: none; align-items: center; justify-content: center; background: rgba(14,12,22,.55); backdrop-filter: blur(3px); }
+    .loading-overlay.show { display: flex; }
+    .loading-card { background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 20px; padding: 28px 38px; display: flex; flex-direction: column; align-items: center; gap: 12px; box-shadow: 0 18px 50px rgba(0,0,0,.25); text-align: center; max-width: 320px; }
+    .spinner { width: 46px; height: 46px; border-radius: 50%; border: 4px solid var(--primary-soft); border-top-color: var(--primary); animation: spin .8s linear infinite; }
+    .spinner.small { width: 22px; height: 22px; border-width: 3px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading-title { font-size: 15px; font-weight: 750; }
+    .loading-sub { font-size: 12px; color: var(--muted); min-height: 16px; line-height: 1.5; }
+    .grid-loading { display: flex; align-items: center; gap: 10px; padding: 14px 4px; color: var(--muted); font-size: 11px; }
+    .empty-note { color: var(--muted); font-size: 11px; line-height: 1.6; padding: 10px 4px; }
+    .empty-note a, .retry-btn { color: var(--primary); font-weight: 750; cursor: pointer; background: none; border: 0; padding: 0; font: inherit; font-weight: 750; }
+    a.test-item { text-decoration: none; color: inherit; }
+</style>
 </head>
 <body class="auth-locked">
 <div class="app">
@@ -521,19 +535,19 @@
     <section class="stats-grid" aria-label="Learning overview">
       <article class="stat-card">
         <div class="stat-top"><span class="stat-label">Study streak</span><span class="stat-icon">🔥</span></div>
-        <div class="stat-value">7 days</div><div class="stat-foot"><span class="positive">+2 days</span> from last week</div>
+        <div class="stat-value" id="statStreak">…</div><div class="stat-foot" id="statStreakFoot"></div>
       </article>
       <article class="stat-card">
         <div class="stat-top"><span class="stat-label">Questions solved</span><span class="stat-icon">✎</span></div>
-        <div class="stat-value">248</div><div class="stat-foot"><span class="positive">+36</span> this week</div>
+        <div class="stat-value" id="statQuestions">…</div><div class="stat-foot" id="statQuestionsFoot"></div>
       </article>
       <article class="stat-card">
         <div class="stat-top"><span class="stat-label">Accuracy</span><span class="stat-icon">◎</span></div>
-        <div class="stat-value">82<span style="font-size:16px">%</span></div><div class="stat-foot"><span class="positive">+4.5%</span> from last week</div>
+        <div class="stat-value" id="statAccuracy">…</div><div class="stat-foot" id="statAccuracyFoot"></div>
       </article>
       <article class="stat-card">
         <div class="stat-top"><span class="stat-label">Study time</span><span class="stat-icon">◷</span></div>
-        <div class="stat-value">18.5<span style="font-size:16px">h</span></div><div class="stat-foot">Your goal: 20 hours / week</div>
+        <div class="stat-value" id="statTime">…</div><div class="stat-foot" id="statTimeFoot"></div>
       </article>
     </section>
 
@@ -542,43 +556,22 @@
         <section class="panel">
           <div class="panel-head"><div><h2 class="panel-title">Study activity</h2><div class="panel-subtitle">Your learning consistency this week</div></div><a class="text-link" href="analytics.html">View report ↗</a></div>
           <div class="activity-wrap">
-            <div class="activity-summary"><strong>18.5 hrs</strong><span>studied this week</span></div>
-            <div style="color:var(--success);font-size:10px;font-weight:700">↗ 12% vs last week</div>
+            <div class="activity-summary"><strong id="activityValue">…</strong><span id="activityLabel"></span></div>
+            <div id="activityTrend" style="font-size:10px;font-weight:700"></div>
           </div>
-          <div class="chart" role="img" aria-label="Weekly study activity">
-            <div class="chart-day"><div class="bar-track"><div class="bar" style="height:48%"></div></div><small>Mon</small></div>
-            <div class="chart-day"><div class="bar-track"><div class="bar" style="height:82%"></div></div><small>Tue</small></div>
-            <div class="chart-day"><div class="bar-track"><div class="bar" style="height:61%"></div></div><small>Wed</small></div>
-            <div class="chart-day"><div class="bar-track"><div class="bar" style="height:94%"></div></div><small>Thu</small></div>
-            <div class="chart-day"><div class="bar-track"><div class="bar" style="height:38%"></div></div><small>Fri</small></div>
-            <div class="chart-day"><div class="bar-track"><div class="bar" style="height:72%"></div></div><small>Sat</small></div>
-            <div class="chart-day"><div class="bar-track"><div class="bar today" style="height:52%"></div></div><small>Sun</small></div>
-          </div>
+          <div class="chart" id="activityChart" role="img" aria-label="Weekly study activity"></div>
         </section>
       </div>
 
       <div class="right-column">
         <section class="panel">
-          <div class="panel-head"><div><h2 class="panel-title">Focus areas</h2><div class="panel-subtitle">Topics worth revisiting</div></div><a class="text-link" href="practice.html">Practice ↗</a></div>
-          <div class="topic-list">
-            <div class="topic"><div class="topic-symbol">⌘</div><div class="topic-info"><strong>Circular Seating</strong><span>Reasoning · 12 questions to review</span></div><div class="topic-score">68%</div></div>
-            <div class="topic"><div class="topic-symbol">∑</div><div class="topic-info"><strong>Simplification &amp; Approx.</strong><span>Numerical · 8 questions</span></div><div class="topic-score">72%</div></div>
-            <div class="topic"><div class="topic-symbol">⌬</div><div class="topic-info"><strong>Number Series</strong><span>Numerical · 10 questions</span></div><div class="topic-score">74%</div></div>
-          </div>
+          <div class="panel-head"><div><h2 class="panel-title">Tests to take</h2><div class="panel-subtitle">Mock tests you haven’t attempted yet</div></div><a class="text-link" href="mock-tests.html">See all ↗</a></div>
+          <div class="test-list" id="testsList"></div>
         </section>
 
         <section class="panel">
-          <div class="panel-head"><div><h2 class="panel-title">Upcoming tests</h2><div class="panel-subtitle">Stay ready for what's next</div></div><a class="text-link" href="mock-tests.html">See all ↗</a></div>
-          <div class="test-list">
-            <div class="test-item"><div class="test-date"><strong>12</strong><span>Dec</span></div><div class="test-info"><strong>RRB Clerk Prelims Mock #04</strong><span>Full test · 80 questions · 45m</span></div><span class="test-tag">Soon</span></div>
-            <div class="test-item"><div class="test-date"><strong>15</strong><span>Dec</span></div><div class="test-info"><strong>Speed Maths Sprint</strong><span>Sectional · 40 questions</span></div><span class="test-tag">Planned</span></div>
-          </div>
-        </section>
-
-        <section class="panel">
-          <div class="panel-head"><div><h2 class="panel-title">Suggested for you</h2><div class="panel-subtitle">A good next step for today</div></div></div>
-          <div class="suggestion-card"><div class="topic-symbol">✧</div><div><strong>Syllogism &amp; Possibilities</strong><span>Reasoning · 10 min concept</span></div><a href="practice.html">Start</a></div>
-          <div class="suggestion-card"><div class="topic-symbol">◈</div><div><strong>Tabular DI Sets</strong><span>Numerical · 10 practice Qs</span></div><a href="practice.html">Start</a></div>
+          <div class="panel-head"><div><h2 class="panel-title">Suggested for you</h2><div class="panel-subtitle">Based on your practice history</div></div></div>
+          <div id="suggestList"></div>
         </section>
       </div>
     </div>
@@ -676,6 +669,14 @@
   </div>
 </div>
 
+<div class="loading-overlay" id="loadingOverlay" role="status" aria-live="polite">
+  <div class="loading-card">
+    <div class="spinner"></div>
+    <div class="loading-title" id="loadingTitle">Loading…</div>
+    <div class="loading-sub" id="loadingSub"></div>
+  </div>
+</div>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -725,6 +726,237 @@
   document.getElementById('notificationButton').addEventListener('click', () =>
     showToast('You’re all caught up — no new notifications.')
   );
+
+  // ---------- Loading overlay (login, sign-up and other waits) ----------
+  let loadingHintTimer;
+  function showLoading(title, sub) {
+    document.getElementById('loadingTitle').textContent = title || 'Loading…';
+    document.getElementById('loadingSub').textContent = sub || '';
+    document.getElementById('loadingOverlay').classList.add('show');
+    clearTimeout(loadingHintTimer);
+    loadingHintTimer = setTimeout(() => {
+      document.getElementById('loadingSub').textContent = 'Still working — the server may be waking up. This can take a few seconds…';
+    }, 4000);
+  }
+  function hideLoading() {
+    clearTimeout(loadingHintTimer);
+    document.getElementById('loadingOverlay').classList.remove('show');
+  }
+
+  // ---------- Dashboard: every number comes from the signed-in user's own history ----------
+  const DASH_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  let dashboardToken = 0;
+  let dashboardUser = null;
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+  function greetingWord() {
+    const h = new Date().getHours();
+    return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+  }
+  function parseUtc(s) {
+    if (!s) return null;
+    let v = String(s);
+    if (!/[zZ]$|[+-]\d\d:?\d\d$/.test(v)) v += 'Z';   // the server stores UTC without a time-zone marker
+    const d = new Date(v);
+    return isNaN(d) ? null : d;
+  }
+  function dayKey(d) {
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function fmtDuration(sec) {
+    sec = Math.max(0, Math.round(sec || 0));
+    if (sec === 0) return '0m';
+    const m = Math.round(sec / 60);
+    if (m < 1) return '<1m';
+    if (m < 60) return m + 'm';
+    const h = Math.floor(m / 60), r = m % 60;
+    return r ? `${h}h ${r}m` : `${h}h`;
+  }
+  function setText(id, html) { const el = document.getElementById(id); if (el) el.innerHTML = html; }
+
+  function buildActivity(data) {
+    let items = Array.isArray(data.activity) ? data.activity : null;
+    if (!items) {
+      items = (data.recent_attempts || []).map(a => ({
+        submitted_at: a.submitted_at, time_sec: 0,
+        attempted: (a.correct_count || 0) + (a.wrong_count || 0)
+      }));
+    }
+    const days = {};
+    items.forEach(it => {
+      const d = parseUtc(it.submitted_at);
+      if (!d) return;
+      const k = dayKey(d);
+      const o = days[k] || (days[k] = { time: 0, q: 0 });
+      o.time += Number(it.time_sec) || 0;
+      o.q += Number(it.attempted) || 0;
+    });
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const cursor = new Date(today);
+    const practisedToday = !!days[dayKey(cursor)];
+    if (!practisedToday) cursor.setDate(cursor.getDate() - 1);
+    let streak = 0;
+    while (days[dayKey(cursor)]) { streak++; cursor.setDate(cursor.getDate() - 1); }
+
+    const todayIdx = (today.getDay() + 6) % 7;              // Monday = 0
+    const weekStart = new Date(today); weekStart.setDate(today.getDate() - todayIdx);
+    const useTime = items.some(it => Number(it.time_sec) > 0);
+    const week = []; let weekTotal = 0, weekQ = 0, weekTimeSec = 0;
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(weekStart); d.setDate(weekStart.getDate() + i);
+      const o = days[dayKey(d)];
+      const v = o ? (useTime ? o.time : o.q) : 0;
+      week.push(v); weekTotal += v;
+      if (o) { weekQ += o.q; weekTimeSec += o.time; }
+    }
+    let prevTotal = 0;
+    for (let i = 1; i <= 7; i++) {
+      const d = new Date(weekStart); d.setDate(weekStart.getDate() - i);
+      const o = days[dayKey(d)];
+      if (o) prevTotal += useTime ? o.time : o.q;
+    }
+    return { streak, practisedToday, week, weekTotal, prevTotal, weekQ, weekTimeSec, useTime, todayIdx };
+  }
+
+  function renderChart(act) {
+    const week = act ? act.week : [0, 0, 0, 0, 0, 0, 0];
+    const max = Math.max(...week, 1);
+    const todayIdx = act ? act.todayIdx : -1;
+    const chart = document.getElementById('activityChart');
+    if (!chart) return;
+    chart.innerHTML = week.map((v, i) => {
+      const pct = v > 0 ? Math.max(8, Math.round((v / max) * 100)) : 0;
+      const tip = act && act.useTime ? fmtDuration(v) : (v + ' questions');
+      return `<div class="chart-day"><div class="bar-track" title="${esc(DASH_DAYS[i] + ': ' + tip)}"><div class="bar${i === todayIdx ? ' today' : ''}" style="height:${pct}%"></div></div><small>${DASH_DAYS[i]}</small></div>`;
+    }).join('');
+  }
+
+  function renderDashboardState(kind, user) {
+    // kind: 'loading' | 'guest' | 'error'
+    const dash = '—';
+    ['statStreak', 'statQuestions', 'statAccuracy', 'statTime'].forEach(id => setText(id, kind === 'loading' ? '…' : dash));
+    const foot = kind === 'loading' ? '' : kind === 'guest' ? 'Log in to see your progress' : 'Couldn’t load your progress';
+    ['statStreakFoot', 'statQuestionsFoot', 'statAccuracyFoot', 'statTimeFoot'].forEach(id => setText(id, foot));
+    setText('activityValue', kind === 'loading' ? '…' : dash);
+    setText('activityLabel', '');
+    setText('activityTrend', '');
+    renderChart(null);
+    let note;
+    if (kind === 'loading') {
+      note = '<div class="grid-loading"><div class="spinner small"></div><span>Loading your progress…</span></div>';
+    } else if (kind === 'guest') {
+      note = '<div class="empty-note">Log in to see tests and suggestions based on your history.</div>';
+    } else {
+      note = '<div class="empty-note">Couldn’t reach the server. <button type="button" class="retry-btn" id="dashRetry">Try again</button></div>';
+    }
+    setText('testsList', note);
+    setText('suggestList', kind === 'error' ? '' : note);
+    const retry = document.getElementById('dashRetry');
+    if (retry) retry.addEventListener('click', () => refreshDashboard(dashboardUser));
+  }
+
+  function renderDashboard(data, tests) {
+    const act = buildActivity(data);
+    const mocks = Number(data.total_mocks) || 0;
+    const topics = Array.isArray(data.topic_stats) ? data.topic_stats : [];
+
+    // --- stat cards ---
+    setText('statStreak', `${act.streak} day${act.streak === 1 ? '' : 's'}`);
+    setText('statStreakFoot', act.practisedToday
+      ? '<span class="positive">Practised today</span>'
+      : (act.streak > 0 ? 'Practise today to keep it going' : 'Take a test to start your streak'));
+
+    let solved = topics.reduce((n, t) => n + (Number(t.attempted) || 0), 0);
+    if (!solved) solved = (data.recent_attempts || []).reduce((n, a) => n + (a.correct_count || 0) + (a.wrong_count || 0), 0);
+    setText('statQuestions', String(solved));
+    setText('statQuestionsFoot', act.weekQ > 0 ? `<span class="positive">+${act.weekQ}</span> this week` : (solved ? 'None yet this week' : 'Solve questions to track progress'));
+
+    if (mocks > 0 && data.avg_accuracy != null) {
+      setText('statAccuracy', `${Math.round(data.avg_accuracy)}<span style="font-size:16px">%</span>`);
+      setText('statAccuracyFoot', `Best score ${data.best_score} · ${mocks} mock${mocks === 1 ? '' : 's'}`);
+    } else {
+      setText('statAccuracy', '—');
+      setText('statAccuracyFoot', 'Take a mock to see your accuracy');
+    }
+
+    const totalSec = Number(data.total_time_sec) || 0;
+    if (totalSec >= 3600) setText('statTime', `${(totalSec / 3600).toFixed(1)}<span style="font-size:16px">h</span>`);
+    else setText('statTime', `${Math.round(totalSec / 60)}<span style="font-size:16px">m</span>`);
+    setText('statTimeFoot', act.useTime ? `This week: ${fmtDuration(act.weekTimeSec)}` : 'Total time spent on tests');
+
+    // --- weekly activity ---
+    if (act.weekTotal > 0) {
+      setText('activityValue', act.useTime ? fmtDuration(act.weekTotal) : `${act.weekTotal} Qs`);
+      setText('activityLabel', act.useTime ? 'studied this week' : 'attempted this week');
+    } else {
+      setText('activityValue', act.useTime ? '0m' : '0');
+      setText('activityLabel', 'No activity yet this week');
+    }
+    const trend = document.getElementById('activityTrend');
+    if (trend) {
+      if (act.prevTotal > 0 && act.weekTotal > 0) {
+        const pct = Math.round(((act.weekTotal - act.prevTotal) / act.prevTotal) * 100);
+        trend.style.color = pct >= 0 ? 'var(--success)' : 'var(--warning)';
+        trend.textContent = `${pct >= 0 ? '↗' : '↘'} ${Math.abs(pct)}% vs last week`;
+      } else if (act.weekTotal > 0) {
+        trend.style.color = 'var(--success)'; trend.textContent = 'First active week';
+      } else { trend.textContent = ''; }
+    }
+    renderChart(act);
+
+    // --- tests the user has not attempted yet ---
+    const attempted = new Set(data.attempted_test_ids || (data.recent_attempts || []).map(a => a.test_id));
+    const todo = tests
+      .filter(t => !attempted.has(t.id) && (t.question_count === undefined || Number(t.question_count) > 0))
+      .sort((a, b) => (b.test_type === 'Full Mock') - (a.test_type === 'Full Mock'))
+      .slice(0, 3);
+    setText('testsList', todo.length ? todo.map(t => {
+      const qs = Number(t.question_count) || 0;
+      const meta = [t.test_type, t.sub_category || t.exam_category, `${t.duration_mins} min`].filter(Boolean).join(' · ');
+      return `<a class="test-item" href="mock-tests.html"><div class="test-date"><strong>${qs || t.duration_mins}</strong><span>${qs ? 'Qs' : 'min'}</span></div><div class="test-info"><strong>${esc(t.title)}</strong><span>${esc(meta)}</span></div><span class="test-tag">New</span></a>`;
+    }).join('') : `<div class="empty-note">${tests.length ? 'You’ve attempted every test so far. <a href="mock-tests.html">Retake one</a> to improve your score.' : 'No tests are available right now.'}</div>`);
+
+    // --- suggestions from the user's weakest topics ---
+    const cards = [];
+    const weak = (a => a.length ? a : topics.filter(t => t.attempted >= 1))(topics.filter(t => t.attempted >= 3))
+      .filter(t => t.accuracy < 75).sort((x, y) => x.accuracy - y.accuracy).slice(0, 2);
+    weak.forEach((t, i) => cards.push({
+      sym: i ? '◈' : '✧', title: `Revise ${t.topic}`,
+      sub: `${t.section} · ${Math.round(t.accuracy)}% accuracy · ${t.attempted} attempted`, href: 'practice.html', cta: 'Practice'
+    }));
+    if (!cards.length && mocks > 0) {
+      cards.push({ sym: '✧', title: 'Keep building your speed', sub: 'Your accuracy is strong · try another full mock', href: 'mock-tests.html', cta: 'Start' });
+    }
+    if (!cards.length) {
+      cards.push({ sym: '✧', title: 'Take your first mock test', sub: todo[0] ? `Start with ${todo[0].title}` : 'See the available mock tests', href: 'mock-tests.html', cta: 'Start' });
+      cards.push({ sym: '◈', title: 'Try a practice set', sub: 'Warm up with topic-wise questions', href: 'practice.html', cta: 'Practice' });
+    }
+    setText('suggestList', cards.map(c =>
+      `<div class="suggestion-card"><div class="topic-symbol">${c.sym}</div><div><strong>${esc(c.title)}</strong><span>${esc(c.sub)}</span></div><a href="${c.href}">${c.cta}</a></div>`
+    ).join(''));
+  }
+
+  async function refreshDashboard(user) {
+    const token = ++dashboardToken;
+    dashboardUser = user;
+    if (!user || !user.username) { renderDashboardState('guest'); return; }
+    renderDashboardState('loading');
+    try {
+      const [aRes, tRes] = await Promise.all([
+        fetch(`${API_BASE}/api/analytics/summary?user=${encodeURIComponent(user.username)}`, { signal: AbortSignal.timeout(20000) }),
+        fetch(`${API_BASE}/api/tests`, { signal: AbortSignal.timeout(20000) })
+      ]);
+      if (!aRes.ok || !tRes.ok) throw new Error('bad response');
+      const data = await aRes.json();
+      const tests = await tRes.json();
+      if (token !== dashboardToken) return;
+      renderDashboard(data, Array.isArray(tests) ? tests : []);
+    } catch (_) {
+      if (token === dashboardToken) renderDashboardState('error');
+    }
+  }
 
   // Blurred page gate + username availability check + strict credential validation
   (() => {
@@ -874,7 +1106,7 @@
           try {
             const res = await fetch(
               `${API_BASE}/api/auth/check-username?username=${encodeURIComponent(cleaned)}`,
-              { signal: AbortSignal.timeout(1200) }
+              { signal: AbortSignal.timeout(4000) }
             );
             if (res.ok) {
               const data = await res.json();
@@ -901,7 +1133,7 @@
 
     function syncUserUI(user) {
       if (!user) {
-        if (welcomeHeading) welcomeHeading.innerHTML = 'Good morning <span aria-hidden="true">✦</span>';
+        if (welcomeHeading) welcomeHeading.innerHTML = `${greetingWord()} <span aria-hidden="true">✦</span>`;
         if (sidebarUserName) sidebarUserName.textContent = 'Guest Learner';
         if (sidebarUserStatus) sidebarUserStatus.textContent = 'Sign in to continue';
         if (sidebarAvatar) sidebarAvatar.textContent = 'GS';
@@ -910,7 +1142,7 @@
       }
       const displayName = user.name.trim();
       if (welcomeHeading) {
-        welcomeHeading.innerHTML = `Good morning, ${getShortFirstName(displayName)} <span aria-hidden="true">✦</span>`;
+        welcomeHeading.innerHTML = `${greetingWord()}, ${getShortFirstName(displayName)} <span aria-hidden="true">✦</span>`;
       }
       if (sidebarUserName) sidebarUserName.textContent = displayName;
       if (sidebarUserStatus) {
@@ -987,6 +1219,7 @@
       delete sessionUser.password;
       localStorage.setItem(STORAGE_KEY, JSON.stringify(sessionUser));
       syncUserUI(sessionUser);
+      refreshDashboard(sessionUser);
 
       document.body.classList.remove('auth-locked', 'modal-open');
       authPanel.classList.remove('active');
@@ -1041,6 +1274,7 @@
     document.getElementById('logoutBtn').addEventListener('click', () => {
       localStorage.removeItem(STORAGE_KEY);
       syncUserUI(null);
+      refreshDashboard(null);
       loginForm.reset();
       signupForm.reset();
       applyUsernameBadge(evaluateLocalUsername(''));
@@ -1059,7 +1293,7 @@
     });
 
     // ---- Server helpers (accounts live in the backend DB; localStorage is only an offline fallback) ----
-    async function apiPost(path, body, timeoutMs = 5000) {
+    async function apiPost(path, body, timeoutMs = 20000) {
       const res = await fetch(`${API_BASE}${path}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -1136,6 +1370,7 @@
       const password = String(fd.get('password') || '');
       showAuthError('');
       setBusy(loginForm, true);
+      showLoading('Signing you in…', 'Checking your details');
 
       try {
         await syncPendingAccounts();
@@ -1153,6 +1388,7 @@
         // Server unreachable → offline fallback below
       } finally {
         setBusy(loginForm, false);
+        hideLoading();
       }
 
       const accounts = getAccounts();
@@ -1213,6 +1449,7 @@
 
       showAuthError('');
       setBusy(signupForm, true);
+      showLoading('Creating your account…', 'This will only take a moment');
       try {
         // 1) Create the account on the server (single source of truth for every user's data)
         try {
@@ -1247,6 +1484,7 @@
         showToast(`Signed in as @${username} (offline — will sync when the server is available)`);
       } finally {
         setBusy(signupForm, false);
+        hideLoading();
       }
     });
 
@@ -1255,11 +1493,13 @@
     const savedUser = getSavedUser();
     if (savedUser) {
       syncUserUI(savedUser);
+      refreshDashboard(savedUser);
       document.body.classList.remove('auth-locked', 'modal-open');
       authPanel.classList.remove('active');
       authPanel.setAttribute('aria-hidden', 'true');
     } else {
       syncUserUI(null);
+      refreshDashboard(null);
       lockPageWithPortal('login');
     }
   })();

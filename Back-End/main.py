@@ -89,7 +89,8 @@ def ensure_schema():
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    ensure_schema()
+    if os.environ.get("SKIP_SCHEMA_CHECK") != "1":
+        ensure_schema()
     yield
 
 

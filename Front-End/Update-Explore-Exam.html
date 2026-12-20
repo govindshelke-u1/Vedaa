@@ -23,10 +23,57 @@
     button, input, select, textarea { font: inherit; color: inherit; }
     .wrap { max-width: 1280px; margin: 0 auto; padding: 26px 22px 80px; }
     .topbar { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 22px; }
-    .brand { display: flex; align-items: center; gap: 11px; font-weight: 800; font-size: 17px; }
-    .brand-mark { width: 37px; height: 37px; border-radius: 12px; display: grid; place-items: center; background: var(--primary); color: #fff; font-weight: 800; }
-    [data-theme="dark"] .brand-mark { color: #14121D; }
-    .brand span span { color: var(--primary); }
+    /* Vedaa logo */
+    .brand { display: flex; align-items: center; }
+    .brand-logo { width: 150px; height: auto; display: block; overflow: visible; flex: 0 0 auto; }
+    .vedaa-brand-wordmark { fill: #1a0d5c; color: #1a0d5c; transition: fill 0.35s ease, color 0.35s ease; }
+    [data-theme="dark"] .vedaa-brand-wordmark { fill: #f8fafc; color: #f8fafc; }
+    .vedaa-logo-svg .indigo-part { fill: #1a0d5c; transition: fill 0.35s ease; }
+    [data-theme="dark"] .vedaa-logo-svg .indigo-part { fill: #4f46e5; }
+    .vedaa-logo-svg .cap-top-part { fill: #1a0d5c; transition: fill 0.35s ease; }
+    [data-theme="dark"] .vedaa-logo-svg .cap-top-part { fill: #6366f1; }
+    /* Continuous subtle animations for sidebar & mobile Vedaa logos */
+    .brand-tassel,
+    .mobile-brand-tassel {
+      transform-box: fill-box;
+      transform-origin: top center;
+      animation: vedaaIdleTassel 4.8s ease-in-out infinite;
+    }
+    .brand-arrow,
+    .mobile-brand-arrow {
+      animation: vedaaIdleArrowGlow 3.6s ease-in-out infinite;
+    }
+    .brand-cap,
+    .mobile-brand-cap {
+      transform-box: fill-box;
+      transform-origin: center bottom;
+      transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .brand:hover .brand-cap,
+    .mobile-brand:hover .mobile-brand-cap {
+      transform: translateY(-2.5px) rotate(-2deg);
+    }
+    .brand:hover .brand-arrow,
+    .mobile-brand:hover .mobile-brand-arrow {
+      filter: drop-shadow(0 0 6px rgba(255, 176, 0, 0.7));
+    }
+    @keyframes vedaaIdleTassel {
+      0%, 100% { transform: rotate(0deg); }
+      20% { transform: rotate(6deg); }
+      45% { transform: rotate(-4.5deg); }
+      65% { transform: rotate(2.5deg); }
+      82% { transform: rotate(-1deg); }
+    }
+    @keyframes vedaaIdleArrowGlow {
+      0%, 100% {
+        filter: drop-shadow(0 0 0px rgba(255, 176, 0, 0));
+        opacity: 0.96;
+      }
+      50% {
+        filter: drop-shadow(0 0 5px rgba(255, 176, 0, 0.55));
+        opacity: 1;
+      }
+    }
     .actions { display: flex; gap: 9px; flex-wrap: wrap; align-items: center; }
     .btn { border: 1px solid var(--border); background: var(--card); border-radius: 12px; padding: 9px 14px; font-size: 12px; font-weight: 700; cursor: pointer; }
     .btn:hover { border-color: var(--primary); }
@@ -109,7 +156,45 @@
 <body>
 <div class="wrap">
   <header class="topbar">
-    <div class="brand"><div class="brand-mark">P</div><span>Prep<span>Space</span></span></div>
+    <div class="brand">
+      <svg class="brand-logo vedaa-logo-svg" viewBox="0 0 560 205" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Vedaa">
+        <defs>
+          <linearGradient id="sbVLeftGrad" x1="25" y1="55" x2="112" y2="148" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#1a0d5c" />
+            <stop offset="100%" stop-color="#2c168f" />
+          </linearGradient>
+          <linearGradient id="sbVRightGrad" x1="112" y1="148" x2="195" y2="55" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#2c168f" />
+            <stop offset="55%" stop-color="#5331d6" />
+            <stop offset="100%" stop-color="#7c52ff" />
+          </linearGradient>
+          <linearGradient id="sbGoldArrowGrad" x1="72" y1="138" x2="148" y2="75" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#f59e0b" />
+            <stop offset="100%" stop-color="#ffc107" />
+          </linearGradient>
+        </defs>
+        <path class="indigo-part" d="M112 184C92 167 66 158 34 164L42 149C71 144 95 153 112 172Z" />
+        <path class="indigo-part" d="M112 184C132 167 158 158 190 164L182 149C153 144 129 153 112 172Z" />
+        <path fill="#6c42f5" d="M112 167C94 150 71 141 44 145L51 132C75 129 97 137 112 155Z" />
+        <path fill="#6c42f5" d="M112 167C130 150 153 141 180 145L173 132C149 129 127 137 112 155Z" />
+        <path fill="url(#sbVLeftGrad)" d="M28 56C46 54 63 59 73 72L112 126V152L76 116C56 96 42 74 28 56Z" />
+        <path fill="url(#sbVRightGrad)" d="M196 56C178 54 161 59 151 72L112 126V152L148 116C168 96 182 74 196 56Z" />
+        <g class="brand-arrow">
+          <path d="M71 132C94 128 116 114 134 91" stroke="url(#sbGoldArrowGrad)" stroke-width="11" stroke-linecap="round" fill="none" />
+          <polygon fill="#ffb000" points="120,82 148,73 146,102 135,91" />
+        </g>
+        <g class="brand-cap">
+          <path class="indigo-part" d="M88 53V68L112 80L136 68V53L112 65L88 53Z" />
+          <polygon class="cap-top-part" points="112,24 155,41 112,58 69,41" />
+          <g class="brand-tassel">
+            <line x1="150" y1="43" x2="150" y2="61" stroke="#ffb000" stroke-width="3" stroke-linecap="round" />
+            <circle cx="150" cy="62" r="2.8" fill="#f59e0b" />
+            <path d="M147.2 64L152.8 64L154 71.5C151.3 72.5 148.7 72.5 146 71.5L147.2 64Z" fill="#ffb000" />
+          </g>
+        </g>
+        <text x="206" y="138" font-family="Inter, sans-serif" font-size="94" font-weight="800" letter-spacing="-3.5" class="vedaa-brand-wordmark">Vedaa</text>
+      </svg>
+    </div>
     <div class="actions">
       <a class="btn" href="index.html">← Overview</a>
       <a class="btn" href="explore-exams.html" target="_blank" rel="noopener">View Explore Exams ↗</a>

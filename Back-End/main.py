@@ -1,5 +1,6 @@
 import hashlib
 import hmac
+import json
 import os
 import re
 import secrets
@@ -8,7 +9,7 @@ from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 
 import mysql.connector
-from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi import Body, Depends, FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
@@ -89,8 +90,7 @@ def ensure_schema():
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    if os.environ.get("SKIP_SCHEMA_CHECK") != "1":
-        ensure_schema()
+    ensure_schema()
     yield
 
 
@@ -632,3 +632,218 @@ def admin_user_data(_: None = Depends(require_admin)):
         "total_mocks_given": sum(item["analytics"]["total_mocks"] for item in out),
         "users": out,
     }
+
+
+# ---------------------------------------------------------------------------
+# Explore Exams: exam cards + syllabus managed from Update-Explore-Exam.html
+# ---------------------------------------------------------------------------
+EXPLORE_STATUSES = ("Open", "Closing Soon", "Upcoming")
+EXPLORE_SLUG = re.compile(r"^[a-z0-9][a-z0-9-]{1,62}$")
+_explore_ready = False
+
+
+def ensure_explore_table():
+    """Creates the table the first time it is needed (safe to call many times)."""
+    global _explore_ready
+    if _explore_ready:
+        return
+    conn = get_conn()
+    cur = conn.cursor()
+    cur.execute(
+        """
+        CREATE TABLE IF NOT EXISTS explore_exams (
+            id VARCHAR(64) PRIMARY KEY,
+            sort_order INT NOT NULL DEFAULT 0,
+            is_active TINYINT(1) NOT NULL DEFAULT 1,
+            data LONGTEXT NOT NULL,
+            updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+        )
+        """
+    )
+    conn.commit()
+    cur.close()
+    conn.close()
+    _explore_ready = True
+
+
+def _txt(value, limit: int) -> str:
+    return str(value if value is not None else "").strip()[:limit]
+
+
+def _items(value) -> list:
+    return value if isinstance(value, list) else []
+
+
+def _link(value) -> str:
+    url = _txt(value, 500)
+    if url and not re.match(r"^https?://", url, re.I):
+        raise HTTPException(status_code=422, detail="Links must start with http:// or https://")
+    return url
+
+
+def clean_explore_exam(payload: dict, exam_id: str) -> dict:
+    """Validates and trims everything the admin page sends before it is stored."""
+    status = _txt(payload.get("status"), 20)
+    if status not in EXPLORE_STATUSES:
+        raise HTTPException(status_code=422, detail="Status must be Open, Closing Soon or Upcoming.")
+    title = _txt(payload.get("title"), 160)
+    body = _txt(payload.get("body"), 80)
+    if not title or not body:
+        raise HTTPException(status_code=422, detail="Exam title and conducting body are required.")
+
+    steps = [s for s in (_txt(x, 80) for x in _items(payload.get("selectionSteps"))) if s][:12]
+
+    stages = []
+    for st in _items(payload.get("syllabus"))[:20]:
+        if not isinstance(st, dict):
+            continue
+        stage_name = _txt(st.get("stage"), 120)
+        if not stage_name:
+            continue
+        subjects = []
+        for sub in _items(st.get("subjects"))[:30]:
+            if not isinstance(sub, dict):
+                continue
+            sub_name = _txt(sub.get("name"), 160)
+            if not sub_name:
+                continue
+            topics = [t for t in (_txt(x, 200) for x in _items(sub.get("topics"))) if t][:150]
+            subjects.append({"name": sub_name, "topics": topics})
+        stages.append({"stage": stage_name, "subjects": subjects})
+
+    return {
+        "id": exam_id,
+        "status": status,
+        "body": body,
+        "title": title,
+        "brief": _txt(payload.get("brief"), 600),
+        "appWindowLabel": _txt(payload.get("appWindowLabel"), 120),
+        "examDateLabel": _txt(payload.get("examDateLabel"), 120),
+        "importantDates": _txt(payload.get("importantDates"), 1000),
+        "appStartAndLast": _txt(payload.get("appStartAndLast"), 600),
+        "eligibility": _txt(payload.get("eligibility"), 1500),
+        "ageLimit": _txt(payload.get("ageLimit"), 300),
+        "applicationFee": _txt(payload.get("applicationFee"), 400),
+        "examPattern": _txt(payload.get("examPattern"), 2000),
+        "selectionSteps": steps,
+        "officialWebsiteUrl": _link(payload.get("officialWebsiteUrl")),
+        "applyUrl": _link(payload.get("applyUrl")),
+        "syllabus": stages,
+    }
+
+
+def _sort_value(payload: dict) -> int:
+    try:
+        return max(-100000, min(100000, int(payload.get("sortOrder") or 0)))
+    except (TypeError, ValueError):
+        return 0
+
+
+def _explore_fetch(active_only: bool) -> list[dict]:
+    ensure_explore_table()
+    conn = get_conn()
+    cur = conn.cursor(dictionary=True)
+    cur.execute(
+        "SELECT id, sort_order, is_active, data FROM explore_exams"
+        + (" WHERE is_active = 1" if active_only else "")
+        + " ORDER BY sort_order, id"
+    )
+    rows = cur.fetchall()
+    cur.close()
+    conn.close()
+    out = []
+    for r in rows:
+        try:
+            exam = json.loads(r["data"])
+        except ValueError:
+            continue
+        exam["id"] = r["id"]
+        exam["sortOrder"] = int(r["sort_order"])
+        exam["isActive"] = bool(r["is_active"])
+        out.append(exam)
+    return out
+
+
+def _explore_upsert(exam_id: str, sort_order: int, is_active: bool, exam: dict) -> None:
+    ensure_explore_table()
+    conn = get_conn()
+    cur = conn.cursor()
+    cur.execute(
+        """
+        INSERT INTO explore_exams (id, sort_order, is_active, data)
+        VALUES (%s, %s, %s, %s)
+        ON DUPLICATE KEY UPDATE sort_order = VALUES(sort_order), is_active = VALUES(is_active), data = VALUES(data)
+        """,
+        (exam_id, sort_order, 1 if is_active else 0, json.dumps(exam, ensure_ascii=False)),
+    )
+    conn.commit()
+    cur.close()
+    conn.close()
+
+
+def _explore_delete(exam_id: str) -> int:
+    ensure_explore_table()
+    conn = get_conn()
+    cur = conn.cursor()
+    cur.execute("DELETE FROM explore_exams WHERE id = %s", (exam_id,))
+    deleted = cur.rowcount
+    conn.commit()
+    cur.close()
+    conn.close()
+    return deleted
+
+
+def _check_slug(exam_id: str) -> str:
+    exam_id = (exam_id or "").strip().lower()
+    if not EXPLORE_SLUG.match(exam_id):
+        raise HTTPException(
+            status_code=422,
+            detail="Exam id may only use lowercase letters, numbers and dashes (2 to 63 characters).",
+        )
+    return exam_id
+
+
+@app.get("/api/explore-exams")
+def public_explore_exams():
+    """What the Explore Exams page shows (only exams switched on)."""
+    return _explore_fetch(active_only=True)
+
+
+@app.get("/api/admin/explore-exams")
+def admin_list_explore_exams(_: None = Depends(require_admin)):
+    return _explore_fetch(active_only=False)
+
+
+@app.put("/api/admin/explore-exams/{exam_id}")
+def admin_save_explore_exam(exam_id: str, payload: dict = Body(...), _: None = Depends(require_admin)):
+    exam_id = _check_slug(exam_id)
+    exam = clean_explore_exam(payload, exam_id)
+    is_active = bool(payload.get("isActive", True))
+    sort_order = _sort_value(payload)
+    _explore_upsert(exam_id, sort_order, is_active, exam)
+    return {"ok": True, "exam": {**exam, "sortOrder": sort_order, "isActive": is_active}}
+
+
+@app.delete("/api/admin/explore-exams/{exam_id}")
+def admin_delete_explore_exam(exam_id: str, _: None = Depends(require_admin)):
+    exam_id = _check_slug(exam_id)
+    return {"ok": True, "deleted": _explore_delete(exam_id)}
+
+
+@app.post("/api/admin/explore-exams/import")
+def admin_import_explore_exams(payload: dict = Body(...), _: None = Depends(require_admin)):
+    """One-time import of the built-in exam list. Existing exams are kept unless overwrite is true."""
+    overwrite = bool(payload.get("overwrite", False))
+    existing = {e["id"] for e in _explore_fetch(active_only=False)}
+    imported, skipped = 0, 0
+    for index, raw in enumerate(_items(payload.get("exams"))[:100]):
+        if not isinstance(raw, dict):
+            continue
+        exam_id = _check_slug(str(raw.get("id") or ""))
+        if exam_id in existing and not overwrite:
+            skipped += 1
+            continue
+        exam = clean_explore_exam(raw, exam_id)
+        _explore_upsert(exam_id, (index + 1) * 10, True, exam)
+        imported += 1
+    return {"ok": True, "imported": imported, "skipped": skipped}

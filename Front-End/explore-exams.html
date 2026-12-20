@@ -477,7 +477,11 @@
       .exam-card { min-height: auto; }
       .search-input { width: 100%; }
     }
-  </style>
+  
+    .spinner { width: 34px; height: 34px; border-radius: 50%; border: 4px solid var(--primary-soft); border-top-color: var(--primary); animation: spin .8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .grid-loading { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 44px 0; color: var(--muted); font-size: 13px; }
+</style>
 </head>
 <body>
 <div class="app">
@@ -533,15 +537,15 @@
     <section class="stats-grid" aria-label="Exam status summary">
       <article class="stat-card">
         <div class="stat-top"><span class="stat-label">Upcoming exams</span><span class="stat-icon">◈</span></div>
-        <div class="stat-value">24</div>
+        <div class="stat-value" id="statUpcoming">—</div>
       </article>
       <article class="stat-card">
         <div class="stat-top"><span class="stat-label">Applications open</span><span class="stat-icon">✦</span></div>
-        <div class="stat-value">08</div>
+        <div class="stat-value" id="statOpen">—</div>
       </article>
       <article class="stat-card">
         <div class="stat-top"><span class="stat-label">Closing soon</span><span class="stat-icon">◷</span></div>
-        <div class="stat-value">05</div>
+        <div class="stat-value" id="statClosing">—</div>
       </article>
     </section>
 
@@ -694,7 +698,7 @@
     showToast('You’re all caught up — no new notifications.')
   );
 
-  const examsData = [
+  let examsData = [
     {
       id: 'rrb-clerk-prelims',
       status: 'Open',
@@ -929,7 +933,7 @@
   const SYL_DESCRIPTIVE = ["Essay writing", "Formal letter writing", "Précis / comprehension writing"];
   const SYL_PROFESSIONAL = ["Stream-specific professional knowledge (for Specialist posts, as per the notification)"];
 
-  const syllabusData = {
+  let syllabusData = {
     'uiic-assistant': [
       { stage: 'Written Exam (200 Q, 250 marks)', subjects: [
         { name: 'Test of Reasoning (40 Q)', topics: ["Coding Decoding", "Blood Relations", "Series", "Alphanumeric Series / Number Series / Alphabet", "Direction based questions", "Order and Ranking", "Seating Arrangement (Circular, Square and Linear)", "Syllogism", "Puzzles", "Data Sufficiency", "Input-Output", "Clocks", "Analogy", "Inequalities", "Decision Making", "Images and Figure Counting", "Computer Ability", "Statement and Course of Action"] },
@@ -1116,6 +1120,44 @@
   let currentExamId = null;
   let searchQuery = '';
 
+  const API_BASE = 'https://vedaa-six.vercel.app';
+  let examsLoading = true;
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+  function safeUrl(u) {
+    return /^https?:\/\//i.test(String(u || '')) ? u : '#';
+  }
+
+  function updateExamStats() {
+    const count = s => examsData.filter(e => e.status === s).length;
+    const pad = n => String(n).padStart(2, '0');
+    const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+    set('statUpcoming', pad(count('Upcoming')));
+    set('statOpen', pad(count('Open')));
+    set('statClosing', pad(count('Closing Soon')));
+  }
+
+  // The exam list is managed from Update-Explore-Exam.html and stored in the database.
+  // If the server cannot be reached (or has no exams yet), the built-in list in this file is shown instead.
+  async function loadExamsFromServer() {
+    try {
+      const res = await fetch(`${API_BASE}/api/explore-exams`, { signal: AbortSignal.timeout(20000) });
+      if (res.ok) {
+        const list = await res.json();
+        if (Array.isArray(list) && list.length) {
+          examsData = list.map(e => ({ ...e, selectionSteps: Array.isArray(e.selectionSteps) ? e.selectionSteps : [] }));
+          syllabusData = {};
+          list.forEach(e => { syllabusData[e.id] = Array.isArray(e.syllabus) ? e.syllabus : []; });
+        }
+      }
+    } catch (_) { /* keep the built-in list */ }
+    examsLoading = false;
+    updateExamStats();
+    renderExamsGrid();
+  }
+
   function badgeClass(status) {
     if (status === 'Open') return 'status-badge status-open';
     if (status === 'Closing Soon') return 'status-badge status-closing';
@@ -1124,10 +1166,14 @@
 
   function renderExamsGrid() {
     const grid = document.getElementById('examsGrid');
+    if (examsLoading) {
+      grid.innerHTML = '<div class="grid-loading"><div class="spinner"></div><div>Loading exams…</div><div style="font-size:11px;">The first load can take a few seconds.</div></div>';
+      return;
+    }
     const q = searchQuery.trim().toLowerCase();
     const filtered = examsData.filter(item => {
       const statusOk = activeStatus === 'All' || item.status === activeStatus;
-      const textOk = !q || item.title.toLowerCase().includes(q) || item.body.toLowerCase().includes(q) || item.brief.toLowerCase().includes(q);
+      const textOk = !q || String(item.title).toLowerCase().includes(q) || String(item.body).toLowerCase().includes(q) || String(item.brief || '').toLowerCase().includes(q);
       return statusOk && textOk;
     });
 
@@ -1137,21 +1183,21 @@
     }
 
     grid.innerHTML = filtered.map(exam => `
-      <article class="exam-card" tabindex="0" role="button" data-exam-id="${exam.id}" aria-label="Open details for ${exam.title}">
+      <article class="exam-card" tabindex="0" role="button" data-exam-id="${esc(exam.id)}" aria-label="Open details for ${esc(exam.title)}">
         <div>
           <div class="exam-card-top">
-            <span class="${badgeClass(exam.status)}">${exam.status}</span>
+            <span class="${badgeClass(exam.status)}">${esc(exam.status)}</span>
           </div>
-          <p class="exam-body-name" style="margin-top:12px;">${exam.body}</p>
-          <h3 class="exam-title">${exam.title}</h3>
-          <p class="exam-brief">${exam.brief}</p>
+          <p class="exam-body-name" style="margin-top:12px;">${esc(exam.body)}</p>
+          <h3 class="exam-title">${esc(exam.title)}</h3>
+          <p class="exam-brief">${esc(exam.brief)}</p>
         </div>
         <div>
           <div class="exam-meta-stack">
-            <div class="exam-meta-row"><strong>Apply:</strong> ${exam.appWindowLabel}</div>
-            <div class="exam-meta-row"><strong>Schedule:</strong> ${exam.examDateLabel}</div>
+            <div class="exam-meta-row"><strong>Apply:</strong> ${esc(exam.appWindowLabel)}</div>
+            <div class="exam-meta-row"><strong>Schedule:</strong> ${esc(exam.examDateLabel)}</div>
           </div>
-          <button type="button" class="exam-card-cta" style="margin-top:12px;" data-open-exam="${exam.id}">View Details →</button>
+          <button type="button" class="exam-card-cta" style="margin-top:12px;" data-open-exam="${esc(exam.id)}">View Details →</button>
         </div>
       </article>
     `).join('');
@@ -1179,13 +1225,13 @@
     const selectionEl = document.getElementById('secSelection');
     selectionEl.innerHTML = exam.selectionSteps
       .map((step, idx) => `
-        <span class="stage-pill"><span class="stage-num">${idx + 1}</span>${step}</span>
+        <span class="stage-pill"><span class="stage-num">${idx + 1}</span>${esc(step)}</span>
         ${idx < exam.selectionSteps.length - 1 ? '<span class="stage-arrow" aria-hidden="true">→</span>' : ''}
       `)
       .join('');
 
-    document.getElementById('secOfficialWebsite').href = exam.officialWebsiteUrl;
-    document.getElementById('secApplyLink').href = exam.applyUrl;
+    document.getElementById('secOfficialWebsite').href = safeUrl(exam.officialWebsiteUrl);
+    document.getElementById('secApplyLink').href = safeUrl(exam.applyUrl);
 
     document.body.classList.add('modal-open');
     detailPanel.classList.add('active');
@@ -1252,12 +1298,12 @@
     } else {
       scroll.innerHTML = '<p class="syl-note">Commonly tested topics for each stage. The official notification is final for the exact syllabus, marks and timing.</p>' +
         stages.map((st, idx) => `
-          <div class="syl-stage-title"><span class="stage-num">${idx + 1}</span>${st.stage}</div>
+          <div class="syl-stage-title"><span class="stage-num">${idx + 1}</span>${esc(st.stage)}</div>
           <div class="spec-list">
             ${st.subjects.map(sub => `
               <div class="spec-row">
-                <div class="spec-label">${sub.name}</div>
-                <div class="topic-list">${sub.topics.map(tp => `<span class="topic-chip">${tp}</span>`).join('')}</div>
+                <div class="spec-label">${esc(sub.name)}</div>
+                <div class="topic-list">${sub.topics.map(tp => `<span class="topic-chip">${esc(tp)}</span>`).join('')}</div>
               </div>`).join('')}
           </div>`).join('');
     }
@@ -1285,6 +1331,7 @@
   });
 
   renderExamsGrid();
+  loadExamsFromServer();
 </script>
 </body>
 </html>

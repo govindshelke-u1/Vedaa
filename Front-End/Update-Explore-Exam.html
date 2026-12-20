@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PrepSpace — Update Explore Exams</title>
+  <style>
+    :root {
+      --bg: #F8F8FC; --card: #FFFFFF; --primary: #7567A8; --primary-soft: #EEE9FF;
+      --text: #252438; --muted: #68677B; --border: #E7E6EF; --surface: #F5F5FA;
+      --success: #43866D; --warning: #B87932; --danger: #C24C4C;
+      --shadow: 0 8px 24px rgba(43, 36, 76, .065); --radius: 20px;
+    }
+    [data-theme="dark"] {
+      --bg: #14121D; --card: #282536; --primary: #B7A7FF; --primary-soft: #3A3158;
+      --text: #FAF8FF; --muted: #C2BDCF; --border: #4A455B; --surface: #302C3D;
+      --success: #80BDA2; --warning: #E0AE72; --danger: #EB8686;
+      --shadow: 0 12px 32px rgba(0, 0, 0, .24);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+    a { color: inherit; text-decoration: none; }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    .wrap { max-width: 1280px; margin: 0 auto; padding: 26px 22px 80px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 22px; }
+    .brand { display: flex; align-items: center; gap: 11px; font-weight: 800; font-size: 17px; }
+    .brand-mark { width: 37px; height: 37px; border-radius: 12px; display: grid; place-items: center; background: var(--primary); color: #fff; font-weight: 800; }
+    [data-theme="dark"] .brand-mark { color: #14121D; }
+    .brand span span { color: var(--primary); }
+    .actions { display: flex; gap: 9px; flex-wrap: wrap; align-items: center; }
+    .btn { border: 1px solid var(--border); background: var(--card); border-radius: 12px; padding: 9px 14px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .btn:hover { border-color: var(--primary); }
+    .btn.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    [data-theme="dark"] .btn.primary { color: #14121D; }
+    .btn.danger { color: var(--danger); }
+    .btn[disabled] { opacity: .5; cursor: not-allowed; }
+    h1 { margin: 0 0 4px; font-size: 28px; letter-spacing: -.6px; }
+    .sub { color: var(--muted); font-size: 13px; margin: 0 0 20px; }
+    .eyebrow { color: var(--primary); font-size: 10px; font-weight: 800; letter-spacing: 1.2px; margin-bottom: 6px; }
+    .notice { padding: 14px 18px; border-radius: 14px; margin-bottom: 16px; font-size: 13px; border: 1px solid var(--border); background: var(--card); }
+    .notice.err { border-color: var(--danger); color: var(--danger); }
+    .keybox { display: none; gap: 8px; margin: 0 0 16px; }
+    .keybox.show { display: flex; flex-wrap: wrap; }
+    .keybox input { border: 1px solid var(--border); background: var(--surface); border-radius: 10px; padding: 9px 12px; min-width: 240px; }
+
+    .layout { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 18px; align-items: start; }
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+    .panel-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 15px 16px; border-bottom: 1px solid var(--border); }
+    .panel-head h2 { margin: 0; font-size: 15px; }
+    .search { width: calc(100% - 24px); margin: 12px; border: 1px solid var(--border); background: var(--surface); border-radius: 11px; padding: 9px 12px; font-size: 13px; }
+    .exam-list { max-height: 68vh; overflow-y: auto; padding: 0 12px 12px; display: grid; gap: 8px; }
+    .exam-item { border: 1px solid var(--border); border-radius: 13px; padding: 11px 12px; cursor: pointer; background: var(--surface); }
+    .exam-item:hover { border-color: var(--primary); }
+    .exam-item.active { border-color: var(--primary); background: var(--primary-soft); }
+    .exam-item strong { display: block; font-size: 13px; }
+    .exam-item span { color: var(--muted); font-size: 11px; }
+    .pill { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 10px; font-weight: 800; background: var(--primary-soft); color: var(--primary); margin-left: 6px; }
+    .pill.open { background: rgba(67,134,109,.15); color: var(--success); }
+    .pill.closing { background: rgba(184,121,50,.15); color: var(--warning); }
+    .pill.hidden { background: var(--surface); color: var(--muted); }
+    .list-foot { padding: 12px; border-top: 1px solid var(--border); display: flex; gap: 8px; flex-wrap: wrap; }
+    .empty { padding: 26px 16px; text-align: center; color: var(--muted); font-size: 13px; line-height: 1.6; }
+
+    fieldset { border: 0; margin: 0; padding: 18px 20px 6px; border-bottom: 1px solid var(--border); }
+    legend { float: left; width: 100%; margin: 0 0 12px; padding: 0; font-size: 13px; font-weight: 800; }
+    .fields { clear: both; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; }
+    .field.wide { grid-column: 1 / -1; }
+    .field label { display: block; font-size: 11.5px; font-weight: 750; margin-bottom: 5px; }
+    .field small { display: block; color: var(--muted); font-size: 11px; margin-top: 4px; line-height: 1.5; }
+    .field input[type="text"], .field input[type="url"], .field input[type="number"], .field select, .field textarea {
+      width: 100%; border: 1px solid var(--border); background: var(--surface); border-radius: 10px; padding: 9px 11px; font-size: 13px;
+    }
+    .field textarea { resize: vertical; line-height: 1.5; }
+    .field input:focus, .field select:focus, .field textarea:focus { outline: 2px solid var(--primary); outline-offset: 0; }
+    .field input[readonly] { opacity: .7; }
+    .check { display: flex; align-items: center; gap: 9px; font-size: 13px; font-weight: 700; padding-top: 22px; }
+    .stage-card { border: 1px solid var(--border); border-radius: 14px; padding: 12px; margin-bottom: 12px; background: var(--surface); }
+    .stage-head, .sub-head { display: flex; gap: 8px; align-items: center; }
+    .stage-head input { font-weight: 800; }
+    .sub-card { border: 1px solid var(--border); background: var(--card); border-radius: 12px; padding: 10px; margin-top: 10px; }
+    .stage-card input, .stage-card textarea { width: 100%; border: 1px solid var(--border); background: var(--surface); border-radius: 9px; padding: 8px 10px; font-size: 13px; }
+    .sub-card textarea { margin-top: 8px; resize: vertical; line-height: 1.5; }
+    .mini { border: 1px solid var(--border); background: var(--card); border-radius: 9px; padding: 6px 10px; font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+    .mini:hover { border-color: var(--primary); }
+    .mini.danger { color: var(--danger); }
+    .syl-tools { clear: both; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+    .syl-tools select { border: 1px solid var(--border); background: var(--surface); border-radius: 9px; padding: 7px 10px; font-size: 12px; max-width: 260px; }
+    .syl-count { color: var(--muted); font-size: 11px; margin-left: auto; }
+    .actionbar { position: sticky; bottom: 0; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; padding: 13px 20px; background: var(--card); border-top: 1px solid var(--border); }
+    .actionbar .grow { flex: 1; color: var(--muted); font-size: 12px; }
+    .dirty-dot { color: var(--warning); font-weight: 800; }
+
+    .loading-overlay { position: fixed; inset: 0; z-index: 1000; display: none; align-items: center; justify-content: center; background: rgba(14,12,22,.55); backdrop-filter: blur(3px); }
+    .loading-overlay.show { display: flex; }
+    .loading-card { background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 20px; padding: 28px 38px; display: flex; flex-direction: column; align-items: center; gap: 12px; box-shadow: 0 18px 50px rgba(0,0,0,.25); text-align: center; max-width: 320px; }
+    .spinner { width: 46px; height: 46px; border-radius: 50%; border: 4px solid var(--primary-soft); border-top-color: var(--primary); animation: spin .8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading-title { font-size: 15px; font-weight: 750; }
+    .loading-sub { font-size: 12px; color: var(--muted); min-height: 16px; line-height: 1.5; }
+    .toast { position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 20px); opacity: 0; pointer-events: none; z-index: 1100; background: var(--text); color: var(--bg); padding: 11px 18px; border-radius: 12px; font-size: 13px; font-weight: 700; transition: .25s; max-width: 90vw; }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+      .fields { grid-template-columns: 1fr; }
+      .exam-list { max-height: 320px; }
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header class="topbar">
+    <div class="brand"><div class="brand-mark">P</div><span>Prep<span>Space</span></span></div>
+    <div class="actions">
+      <a class="btn" href="index.html">← Overview</a>
+      <a class="btn" href="explore-exams.html" target="_blank" rel="noopener">View Explore Exams ↗</a>
+      <a class="btn" href="User-Data.html">User Data</a>
+      <button class="btn" id="refreshBtn" type="button">↻ Refresh</button>
+      <button class="btn" id="themeBtn" type="button" aria-label="Toggle dark mode">☾</button>
+    </div>
+  </header>
+
+  <div class="eyebrow">ADMIN · EXPLORE EXAMS</div>
+  <h1>Update Explore Exams</h1>
+  <p class="sub">Add exam cards, change their details and edit the syllabus. Saved changes go live on the Explore Exams page straight away.</p>
+
+  <div id="notice"></div>
+  <div class="keybox" id="keybox">
+    <input type="password" id="adminKeyInput" placeholder="Admin key (PREPSPACE_ADMIN_KEY)" autocomplete="off" />
+    <button class="btn primary" id="adminKeyBtn" type="button">Unlock</button>
+  </div>
+
+  <div class="layout">
+    <aside class="panel">
+      <div class="panel-head">
+        <h2>Exams <span id="countLabel" style="color:var(--muted);font-weight:600;font-size:12px"></span></h2>
+        <button class="btn primary" id="addBtn" type="button">＋ Add exam</button>
+      </div>
+      <input class="search" id="searchInput" type="search" placeholder="Search exams…" />
+      <div class="exam-list" id="examList"></div>
+      <div class="list-foot">
+        <button class="btn" id="importBtn" type="button" title="Copies the exams that are built into explore-exams.html into the database">Import built-in exams</button>
+      </div>
+    </aside>
+
+    <section class="panel" id="editorPanel">
+      <div class="empty" id="editorEmpty">Select an exam on the left to edit it, or click <b>＋ Add exam</b> to create a new card.</div>
+      <form id="examForm" style="display:none" autocomplete="off" novalidate>
+        <div class="panel-head">
+          <h2 id="editorTitle">Edit exam</h2>
+          <span class="dirty-dot" id="dirtyMark"></span>
+        </div>
+        <div id="formFields"></div>
+        <fieldset>
+          <legend>Syllabus (shown when students tap “Syllabus”)</legend>
+          <div class="syl-tools">
+            <select id="copyFrom" aria-label="Copy syllabus from another exam"></select>
+            <button class="mini" id="copyBtn" type="button">Copy syllabus</button>
+            <span class="syl-count" id="sylCount"></span>
+          </div>
+          <div id="syllabusEditor"></div>
+          <button class="mini" id="addStageBtn" type="button" style="margin-bottom:14px">＋ Add stage</button>
+        </fieldset>
+        <div class="actionbar">
+          <button class="btn primary" id="saveBtn" type="submit">Save changes</button>
+          <button class="btn danger" id="deleteBtn" type="button">Delete exam</button>
+          <button class="btn" id="closeBtn" type="button">Close</button>
+          <span class="grow" id="actionHint">Tip: Ctrl+S saves.</span>
+        </div>
+      </form>
+    </section>
+  </div>
+</div>
+
+<div class="loading-overlay" id="loadingOverlay" role="status" aria-live="polite">
+  <div class="loading-card">
+    <div class="spinner"></div>
+    <div class="loading-title" id="loadingTitle">Loading…</div>
+    <div class="loading-sub" id="loadingSub"></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+  const API_BASE = 'https://vedaa-six.vercel.app';
+  const root = document.documentElement;
+  const notice = document.getElementById('notice');
+  const keybox = document.getElementById('keybox');
+
+  // ----- theme (shared with the rest of the site) -----
+  if (localStorage.getItem('prepspace-theme') === 'dark') root.setAttribute('data-theme', 'dark');
+  const themeBtn = document.getElementById('themeBtn');
+  function syncThemeIcon() { themeBtn.textContent = root.getAttribute('data-theme') === 'dark' ? '☀' : '☾'; }
+  syncThemeIcon();
+  themeBtn.addEventListener('click', () => {
+    const dark = root.getAttribute('data-theme') === 'dark';
+    if (dark) root.removeAttribute('data-theme'); else root.setAttribute('data-theme', 'dark');
+    localStorage.setItem('prepspace-theme', dark ? 'light' : 'dark');
+    syncThemeIcon();
+  });
+
+  // ----- helpers -----
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const clone = o => JSON.parse(JSON.stringify(o));
+  function showNotice(html, isErr) {
+    notice.innerHTML = html ? `<div class="notice${isErr ? ' err' : ''}">${html}</div>` : '';
+  }
+  let toastTimer;
+  function toast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
+  }
+  let hintTimer;
+  function showLoading(title, sub) {
+    document.getElementById('loadingTitle').textContent = title || 'Loading…';
+    document.getElementById('loadingSub').textContent = sub || '';
+    document.getElementById('loadingOverlay').classList.add('show');
+    clearTimeout(hintTimer);
+    hintTimer = setTimeout(() => {
+      document.getElementById('loadingSub').textContent = 'Still working — the server may be waking up. This can take a few seconds…';
+    }, 4000);
+  }
+  function hideLoading() { clearTimeout(hintTimer); document.getElementById('loadingOverlay').classList.remove('show'); }
+
+  async function api(path, opts = {}) {
+    const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
+    const key = sessionStorage.getItem('prepspace-admin-key');
+    if (key) headers['X-Admin-Key'] = key;
+    return fetch(`${API_BASE}${path}`, { ...opts, headers, signal: AbortSignal.timeout(25000) });
+  }
+  // Returns true when the response was an auth problem (and the user has been told).
+  function authProblem(res) {
+    if (res.status === 401) {
+      keybox.classList.add('show');
+      showNotice('This server requires an admin key. Enter it below.', true);
+      return true;
+    }
+    if (res.status === 403) {
+      showNotice('Admin pages can only be opened from the computer running the backend, or after you set PREPSPACE_ADMIN_KEY.', true);
+      return true;
+    }
+    return false;
+  }
+  async function errorText(res) {
+    try {
+      const j = await res.json();
+      if (typeof j.detail === 'string') return j.detail;
+      if (Array.isArray(j.detail)) return 'Some fields are not valid. Please check the form.';
+    } catch (_) {}
+    return `Server error (HTTP ${res.status}).`;
+  }
+
+  // ----- form definition -----
+  const FIELDS = [
+    { sec: 'Card details (what students see on the card)', items: [
+      { k: 'title', label: 'Exam name *', type: 'text', ph: 'e.g. LIC AAO (Assistant Administrative Officer)', wide: true },
+      { k: 'body', label: 'Conducting body *', type: 'text', ph: 'e.g. LIC' },
+      { k: 'status', label: 'Status *', type: 'select', opts: ['Upcoming', 'Open', 'Closing Soon'], hint: 'Upcoming = grey, Open = green, Closing Soon = orange.' },
+      { k: 'brief', label: 'Short description', type: 'area', rows: 2, wide: true },
+      { k: 'appWindowLabel', label: '“Apply” line on the card', type: 'text', ph: 'e.g. 10 Jan – 31 Jan 2027' },
+      { k: 'examDateLabel', label: '“Schedule” line on the card', type: 'text', ph: 'e.g. Prelims: March 2027' }
+    ]},
+    { sec: 'Details (shown when a student opens the exam)', items: [
+      { k: 'appStartAndLast', label: 'Application window', type: 'area', rows: 2, wide: true },
+      { k: 'importantDates', label: 'Important dates', type: 'area', rows: 2, wide: true },
+      { k: 'eligibility', label: 'Eligibility / qualification', type: 'area', rows: 3, wide: true },
+      { k: 'ageLimit', label: 'Age limit', type: 'text' },
+      { k: 'applicationFee', label: 'Application fee', type: 'text' },
+      { k: 'examPattern', label: 'Exam pattern', type: 'area', rows: 4, wide: true },
+      { k: 'selectionSteps', label: 'Selection stages', type: 'lines', rows: 4, wide: true, hint: 'One stage per line, in order. Example: Prelims, then Mains, then Interview.' },
+      { k: 'officialWebsiteUrl', label: 'Official website link', type: 'url', ph: 'https://…' },
+      { k: 'applyUrl', label: 'Apply link', type: 'url', ph: 'https://…' }
+    ]},
+    { sec: 'Settings', items: [
+      { k: 'id', label: 'Exam ID', type: 'id', hint: 'Used internally. Lowercase letters, numbers and dashes. It cannot be changed after saving.' },
+      { k: 'sortOrder', label: 'Display order', type: 'number', hint: 'Smaller numbers appear first.' },
+      { k: 'isActive', label: 'Show this exam on the website', type: 'check' }
+    ]}
+  ];
+
+  function fieldHtml(f) {
+    const id = 'f_' + f.k;
+    const cls = 'field' + (f.wide ? ' wide' : '');
+    const hint = f.hint ? `<small>${esc(f.hint)}</small>` : '';
+    if (f.type === 'check') return `<div class="${cls}"><label class="check"><input type="checkbox" id="${id}" data-k="${f.k}"> ${esc(f.label)}</label></div>`;
+    let input;
+    if (f.type === 'select') input = `<select id="${id}" data-k="${f.k}">${f.opts.map(o => `<option>${esc(o)}</option>`).join('')}</select>`;
+    else if (f.type === 'area' || f.type === 'lines') input = `<textarea id="${id}" data-k="${f.k}" rows="${f.rows || 3}"></textarea>`;
+    else input = `<input type="${f.type === 'id' ? 'text' : f.type}" id="${id}" data-k="${f.k}" placeholder="${esc(f.ph || '')}">`;
+    return `<div class="${cls}"><label for="${id}">${esc(f.label)}</label>${input}${hint}</div>`;
+  }
+  document.getElementById('formFields').innerHTML = FIELDS.map(sec =>
+    `<fieldset><legend>${esc(sec.sec)}</legend><div class="fields">${sec.items.map(fieldHtml).join('')}</div></fieldset>`
+  ).join('');
+
+  // ----- state -----
+  let exams = [];
+  let editing = null;      // working copy being edited
+  let isNew = false;
+  let dirty = false;
+  let idTouched = false;
+
+  function slugify(s) {
+    return String(s || '').toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
+  }
+  function nextOrder() { return exams.reduce((m, e) => Math.max(m, Number(e.sortOrder) || 0), 0) + 10; }
+  function blankExam() {
+    return { id: '', status: 'Upcoming', body: '', title: '', brief: '', appWindowLabel: 'Check official website', examDateLabel: '',
+      importantDates: '', appStartAndLast: 'Application dates are announced in the official notification — check the official website.',
+      eligibility: '', ageLimit: '', applicationFee: 'As notified in the official recruitment notification.', examPattern: '',
+      selectionSteps: [], officialWebsiteUrl: '', applyUrl: '', syllabus: [], sortOrder: nextOrder(), isActive: true };
+  }
+  function setDirty(v) {
+    dirty = v;
+    document.getElementById('dirtyMark').textContent = v ? '● Unsaved changes' : '';
+  }
+  function confirmDiscard() { return !dirty || confirm('You have unsaved changes. Discard them?'); }
+
+  // ----- list -----
+  function pillFor(status) {
+    const cls = status === 'Open' ? 'open' : status === 'Closing Soon' ? 'closing' : '';
+    return `<span class="pill ${cls}">${esc(status)}</span>`;
+  }
+  function renderList() {
+    const q = document.getElementById('searchInput').value.trim().toLowerCase();
+    const list = exams.filter(e => !q || (e.title + ' ' + e.body).toLowerCase().includes(q));
+    document.getElementById('countLabel').textContent = exams.length ? `(${exams.length})` : '';
+    const el = document.getElementById('examList');
+    if (!exams.length) {
+      el.innerHTML = '<div class="empty">No exams in the database yet.<br>Click <b>Import built-in exams</b> to bring in the current list, or <b>＋ Add exam</b> to start fresh.</div>';
+      return;
+    }
+    if (!list.length) { el.innerHTML = '<div class="empty">No exams match your search.</div>'; return; }
+    el.innerHTML = list.map(e => `
+      <div class="exam-item${!isNew && editing && editing.id === e.id ? ' active' : ''}" data-id="${esc(e.id)}" tabindex="0" role="button">
+        <strong>${esc(e.title)}</strong>
+        <span>${esc(e.body)}</span>${pillFor(e.status)}${e.isActive === false ? '<span class="pill hidden">Hidden</span>' : ''}
+      </div>`).join('');
+  }
+
+  // ----- form <-> model -----
+  function fillForm() {
+    const e = editing;
+    FIELDS.forEach(sec => sec.items.forEach(f => {
+      const el = document.getElementById('f_' + f.k);
+      if (!el) return;
+      if (f.type === 'check') el.checked = !!e[f.k];
+      else if (f.type === 'lines') el.value = (e[f.k] || []).join('\n');
+      else el.value = e[f.k] ?? '';
+    }));
+    const idEl = document.getElementById('f_id');
+    idEl.readOnly = !isNew;
+    document.getElementById('editorTitle').textContent = isNew ? 'Add new exam' : `Edit: ${e.title}`;
+    document.getElementById('deleteBtn').style.display = isNew ? 'none' : '';
+    document.getElementById('editorEmpty').style.display = 'none';
+    document.getElementById('examForm').style.display = '';
+    renderCopyOptions();
+    renderSyllabus();
+    setDirty(false);
+  }
+  document.getElementById('formFields').addEventListener('input', ev => {
+    const el = ev.target.closest('[data-k]');
+    if (!el || !editing) return;
+    const k = el.dataset.k;
+    if (el.type === 'checkbox') editing[k] = el.checked;
+    else if (k === 'selectionSteps') editing[k] = el.value.split('\n');
+    else if (k === 'sortOrder') editing[k] = Number(el.value) || 0;
+    else editing[k] = el.value;
+    if (k === 'id') idTouched = true;
+    if (k === 'title' && isNew && !idTouched) {
+      editing.id = slugify(el.value);
+      document.getElementById('f_id').value = editing.id;
+    }
+    setDirty(true);
+  });
+  document.getElementById('formFields').addEventListener('change', ev => {
+    const el = ev.target.closest('select[data-k]');
+    if (!el || !editing) return;
+    editing[el.dataset.k] = el.value;
+    setDirty(true);
+  });
+
+  // ----- syllabus editor -----
+  function renderSyllabus() {
+    const syl = editing.syllabus;
+    const subs = syl.reduce((n, s) => n + s.subjects.length, 0);
+    document.getElementById('sylCount').textContent = syl.length ? `${syl.length} stage${syl.length === 1 ? '' : 's'} · ${subs} subject${subs === 1 ? '' : 's'}` : 'No syllabus yet';
+    document.getElementById('syllabusEditor').innerHTML = syl.map((st, si) => `
+      <div class="stage-card">
+        <div class="stage-head">
+          <input class="in-stage" data-si="${si}" value="${esc(st.stage)}" placeholder="Stage name, e.g. Prelims" aria-label="Stage name">
+          <button type="button" class="mini danger" data-act="del-stage" data-si="${si}">Remove stage</button>
+        </div>
+        ${st.subjects.map((sub, ui) => `
+          <div class="sub-card">
+            <div class="sub-head">
+              <input class="in-sub" data-si="${si}" data-ui="${ui}" value="${esc(sub.name)}" placeholder="Subject, e.g. Reasoning Ability" aria-label="Subject name">
+              <button type="button" class="mini danger" data-act="del-sub" data-si="${si}" data-ui="${ui}">Remove</button>
+            </div>
+            <textarea class="in-topics" data-si="${si}" data-ui="${ui}" rows="5" placeholder="One topic per line" aria-label="Topics">${esc(sub.topics.join('\n'))}</textarea>
+          </div>`).join('')}
+        <button type="button" class="mini" data-act="add-sub" data-si="${si}" style="margin-top:10px">＋ Add subject</button>
+      </div>`).join('');
+  }
+  function renderCopyOptions() {
+    const others = exams.filter(e => !editing || e.id !== editing.id);
+    document.getElementById('copyFrom').innerHTML = '<option value="">Copy syllabus from…</option>' +
+      others.map(e => `<option value="${esc(e.id)}">${esc(e.title)}</option>`).join('');
+  }
+  const sylEl = document.getElementById('syllabusEditor');
+  sylEl.addEventListener('input', ev => {
+    const t = ev.target; if (!editing) return;
+    const si = Number(t.dataset.si), ui = Number(t.dataset.ui);
+    if (t.classList.contains('in-stage')) editing.syllabus[si].stage = t.value;
+    else if (t.classList.contains('in-sub')) editing.syllabus[si].subjects[ui].name = t.value;
+    else if (t.classList.contains('in-topics')) editing.syllabus[si].subjects[ui].topics = t.value.split('\n');
+    else return;
+    setDirty(true);
+  });
+  sylEl.addEventListener('click', ev => {
+    const b = ev.target.closest('[data-act]'); if (!b || !editing) return;
+    const si = Number(b.dataset.si), ui = Number(b.dataset.ui);
+    if (b.dataset.act === 'del-stage') {
+      if (!confirm('Remove this whole stage and its subjects?')) return;
+      editing.syllabus.splice(si, 1);
+    } else if (b.dataset.act === 'del-sub') {
+      editing.syllabus[si].subjects.splice(ui, 1);
+    } else if (b.dataset.act === 'add-sub') {
+      editing.syllabus[si].subjects.push({ name: '', topics: [] });
+    }
+    setDirty(true); renderSyllabus();
+  });
+  document.getElementById('addStageBtn').addEventListener('click', () => {
+    if (!editing) return;
+    editing.syllabus.push({ stage: '', subjects: [{ name: '', topics: [] }] });
+    setDirty(true); renderSyllabus();
+  });
+  document.getElementById('copyBtn').addEventListener('click', () => {
+    const id = document.getElementById('copyFrom').value;
+    const src = exams.find(e => e.id === id);
+    if (!src || !editing) return;
+    if (editing.syllabus.length && !confirm('This replaces the syllabus you are editing. Continue?')) return;
+    editing.syllabus = clone(src.syllabus || []);
+    setDirty(true); renderSyllabus();
+    toast('Syllabus copied. Remember to save.');
+  });
+
+  // ----- actions -----
+  function openExam(id) {
+    if (!confirmDiscard()) return;
+    const found = exams.find(e => e.id === id);
+    if (!found) return;
+    editing = clone(found); isNew = false; idTouched = true;
+    editing.selectionSteps = editing.selectionSteps || [];
+    editing.syllabus = editing.syllabus || [];
+    fillForm(); renderList();
+    document.getElementById('editorPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function addExam() {
+    if (!confirmDiscard()) return;
+    editing = blankExam(); isNew = true; idTouched = false;
+    fillForm(); renderList();
+    document.getElementById('f_title').focus();
+  }
+  function closeEditor() {
+    if (!confirmDiscard()) return;
+    editing = null; isNew = false; setDirty(false);
+    document.getElementById('examForm').style.display = 'none';
+    document.getElementById('editorEmpty').style.display = '';
+    renderList();
+  }
+  function validate() {
+    const e = editing;
+    if (!e.title.trim()) return 'Please enter the exam name.';
+    if (!e.body.trim()) return 'Please enter the conducting body (for example LIC).';
+    if (!/^[a-z0-9][a-z0-9-]{1,62}$/.test(e.id)) return 'The exam ID must be 2 to 63 characters: lowercase letters, numbers and dashes only.';
+    if (isNew && exams.some(x => x.id === e.id)) return 'An exam with this ID already exists. Change the ID.';
+    for (const k of ['officialWebsiteUrl', 'applyUrl']) {
+      if (e[k].trim() && !/^https?:\/\//i.test(e[k].trim())) return 'Links must start with http:// or https://';
+    }
+    return '';
+  }
+  async function save() {
+    if (!editing) return;
+    const problem = validate();
+    if (problem) { showNotice(esc(problem), true); toast(problem); return; }
+    showNotice('');
+    showLoading('Saving…', 'Updating the Explore Exams page');
+    try {
+      const res = await api(`/api/admin/explore-exams/${encodeURIComponent(editing.id)}`, { method: 'PUT', body: JSON.stringify(editing) });
+      if (authProblem(res)) return;
+      if (!res.ok) { showNotice(esc(await errorText(res)), true); return; }
+      const saved = (await res.json()).exam;
+      const i = exams.findIndex(x => x.id === saved.id);
+      if (i >= 0) exams[i] = saved; else exams.push(saved);
+      exams.sort((a, b) => (a.sortOrder - b.sortOrder) || a.id.localeCompare(b.id));
+      editing = clone(saved); isNew = false; idTouched = true;
+      fillForm(); renderList();
+      toast('Saved ✓ It is live on the Explore Exams page.');
+    } catch (_) {
+      showNotice(`Could not reach the backend at ${esc(API_BASE)}. Check your connection and try again.`, true);
+    } finally { hideLoading(); }
+  }
+  async function remove() {
+    if (!editing || isNew) return;
+    if (!confirm(`Delete “${editing.title}”?\n\nThe card and its syllabus will be removed from the website. This cannot be undone.`)) return;
+    showLoading('Deleting…');
+    try {
+      const res = await api(`/api/admin/explore-exams/${encodeURIComponent(editing.id)}`, { method: 'DELETE' });
+      if (authProblem(res)) return;
+      if (!res.ok) { showNotice(esc(await errorText(res)), true); return; }
+      exams = exams.filter(x => x.id !== editing.id);
+      editing = null; setDirty(false);
+      document.getElementById('examForm').style.display = 'none';
+      document.getElementById('editorEmpty').style.display = '';
+      renderList(); toast('Exam deleted.');
+    } catch (_) {
+      showNotice('Could not reach the backend. Try again.', true);
+    } finally { hideLoading(); }
+  }
+
+  // Reads the built-in list from explore-exams.html and stores it in the database (only exams not already saved).
+  async function importBuiltIn() {
+    if (!confirmDiscard()) return;
+    if (!confirm('Import the exams that are built into explore-exams.html?\n\nExams that already exist in the database are kept as they are.')) return;
+    showLoading('Importing exams…', 'Reading the built-in list');
+    try {
+      const page = await fetch('explore-exams.html', { cache: 'no-store' });
+      if (!page.ok) throw new Error('page');
+      const text = await page.text();
+      const start = text.search(/(?:const|let)\s+examsData\s*=\s*\[/);
+      const sPos = text.search(/(?:const|let)\s+syllabusData\s*=\s*\{/);
+      const end = sPos < 0 ? -1 : text.indexOf('\n  };', sPos);
+      if (start < 0 || end < 0) throw new Error('parse');
+      const block = text.slice(start, end + 5);
+      const built = new Function(block + '\n;return { examsData, syllabusData };')();
+      const list = built.examsData.map(e => ({ ...e, syllabus: built.syllabusData[e.id] || [] }));
+      const res = await api('/api/admin/explore-exams/import', { method: 'POST', body: JSON.stringify({ exams: list, overwrite: false }) });
+      if (authProblem(res)) return;
+      if (!res.ok) { showNotice(esc(await errorText(res)), true); return; }
+      const out = await res.json();
+      toast(`Imported ${out.imported}, skipped ${out.skipped} that already existed.`);
+      await load(true);
+    } catch (_) {
+      showNotice('Could not read the built-in list. Open this page from the website (not as a local file) and try again.', true);
+    } finally { hideLoading(); }
+  }
+
+  // ----- data -----
+  async function load(quiet) {
+    if (!quiet) showLoading('Loading exams…');
+    showNotice('');
+    try {
+      const res = await api('/api/admin/explore-exams');
+      if (authProblem(res)) { exams = []; renderList(); return; }
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      keybox.classList.remove('show');
+      exams = await res.json();
+      renderList();
+      if (editing && !isNew) {
+        const again = exams.find(e => e.id === editing.id);
+        if (!again) closeEditor();
+      }
+    } catch (_) {
+      showNotice(`Could not reach the backend at ${esc(API_BASE)}. Check your connection and press Refresh.`, true);
+      document.getElementById('examList').innerHTML = '<div class="empty">Backend offline</div>';
+    } finally { if (!quiet) hideLoading(); }
+  }
+
+  // ----- events -----
+  document.getElementById('examList').addEventListener('click', ev => {
+    const item = ev.target.closest('.exam-item'); if (item) openExam(item.dataset.id);
+  });
+  document.getElementById('examList').addEventListener('keydown', ev => {
+    if (ev.key !== 'Enter' && ev.key !== ' ') return;
+    const item = ev.target.closest('.exam-item'); if (item) { ev.preventDefault(); openExam(item.dataset.id); }
+  });
+  document.getElementById('searchInput').addEventListener('input', renderList);
+  document.getElementById('addBtn').addEventListener('click', addExam);
+  document.getElementById('importBtn').addEventListener('click', importBuiltIn);
+  document.getElementById('closeBtn').addEventListener('click', closeEditor);
+  document.getElementById('deleteBtn').addEventListener('click', remove);
+  document.getElementById('refreshBtn').addEventListener('click', () => { if (confirmDiscard()) load(); });
+  document.getElementById('examForm').addEventListener('submit', ev => { ev.preventDefault(); save(); });
+  document.getElementById('adminKeyBtn').addEventListener('click', () => {
+    sessionStorage.setItem('prepspace-admin-key', document.getElementById('adminKeyInput').value);
+    load();
+  });
+  document.addEventListener('keydown', ev => {
+    if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 's' && editing) { ev.preventDefault(); save(); }
+  });
+  window.addEventListener('beforeunload', ev => { if (dirty) { ev.preventDefault(); ev.returnValue = ''; } });
+
+  load();
+</script>
+</body>
+</html>

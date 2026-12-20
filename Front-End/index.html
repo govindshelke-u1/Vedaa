@@ -736,7 +736,7 @@
     a.test-item { text-decoration: none; color: inherit; }
 </style>
 </head>
-<body class="auth-locked vedaa-intro-active">
+<body class="vedaa-intro-active">
 
   <!-- Vedaa Opening Animation Overlay -->
   <div id="vedaa-intro-overlay" aria-label="Loading Vedaa" role="status">
@@ -856,7 +856,7 @@
         <p>Build a consistent routine and keep your preparation on track.</p>
         <a href="study-planner.html">Explore your plan</a>
       </div>
-      <button type="button" class="profile" data-open-auth="account" aria-label="Open account profile">
+      <button type="button" class="profile" data-open-auth="account" data-public aria-label="Open account profile">
         <div class="avatar" id="sidebarAvatar">GS</div>
         <div class="profile-info"><strong id="sidebarUserName">Govind Shelke</strong><span id="sidebarUserStatus">Free learner · Sign in</span></div>
         <span style="color:var(--muted)">···</span>
@@ -907,7 +907,7 @@
       </div>
       <div class="breadcrumb">Workspace <span style="padding:0 7px;color:var(--border)">/</span> <strong style="color:var(--text)">Overview</strong></div>
       <div class="top-actions">
-        <button type="button" class="auth-pill-btn" id="loginTopBtn" data-open-auth="account">Log In / Sign In</button>
+        <button type="button" class="auth-pill-btn" id="loginTopBtn" data-open-auth="account" data-public>Log In / Sign In</button>
         <button class="icon-btn" id="themeButton" aria-label="Toggle dark mode" title="Toggle theme">☾</button>
         <button class="icon-btn" id="notificationButton" aria-label="Notifications" title="Notifications">♧<i class="notification-dot"></i></button>
       </div>
@@ -968,73 +968,18 @@
   </main>
 </div>
 
-<!-- Login, Sign In & Account Information Overlay -->
-<div class="auth-panel active" id="authPanel" role="dialog" aria-modal="true" aria-labelledby="authTitle" aria-hidden="false">
+<!-- Account Information Overlay (for signed-in learners). Login and sign-up are on login.html -->
+<div class="auth-panel" id="authPanel" role="dialog" aria-modal="true" aria-labelledby="authTitle" aria-hidden="true">
   <div class="auth-dialog" id="authDialog">
     <div class="auth-top">
       <div>
-        <div class="eyebrow" id="authEyebrow" style="margin-bottom:4px;">PREPSPACE PORTAL</div>
-        <h2 id="authTitle">Welcome back</h2>
+        <div class="eyebrow" style="margin-bottom:4px;">ACCOUNT DETAILS</div>
+        <h2 id="authTitle">Your Profile</h2>
       </div>
-      <button type="button" class="auth-close" id="closeAuthBtn" aria-label="Close portal">✕</button>
+      <button type="button" class="auth-close" id="closeAuthBtn" aria-label="Close profile">✕</button>
     </div>
 
-    <div class="auth-tabs" id="authTabsBar" role="tablist" aria-label="Authentication mode">
-      <button type="button" class="auth-tab active" role="tab" aria-selected="true" data-auth-tab="login">Log In</button>
-      <button type="button" class="auth-tab" role="tab" aria-selected="false" data-auth-tab="signup">Sign In / Sign Up</button>
-    </div>
-
-    <div class="auth-error" id="authError" role="alert"></div>
-
-    <form class="auth-form active" id="loginForm">
-      <label class="auth-field">
-        <span>Username, Full Name, or Email</span>
-        <input type="text" name="identifier" placeholder="e.g. govind_ai or aarav@example.com" required autocomplete="username" />
-      </label>
-      <label class="auth-field">
-        <span>Password</span>
-        <input type="password" name="password" placeholder="Enter your password" required autocomplete="current-password" />
-      </label>
-      <button type="submit" class="auth-submit">Log In →</button>
-    </form>
-
-    <form class="auth-form" id="signupForm">
-      <label class="auth-field">
-        <span>Username</span>
-        <div class="input-with-tick">
-          <input
-            type="text"
-            name="username"
-            id="signupUsernameInput"
-            placeholder="Choose a unique username (e.g. govind_ai)"
-            required
-            autocomplete="username"
-          />
-          <span class="username-status-badge" id="usernameTickBadge" aria-hidden="true"></span>
-        </div>
-        <span class="username-hint" id="usernameHint">3–20 chars: letters, numbers, or underscores.</span>
-      </label>
-      <label class="auth-field">
-        <span>Full Name</span>
-        <input type="text" name="name" placeholder="Your full name" required autocomplete="name" />
-      </label>
-      <label class="auth-field">
-        <span>Email Address</span>
-        <input type="email" name="email" placeholder="you@example.com" required autocomplete="email" />
-      </label>
-      <label class="auth-field">
-        <span>Mobile No. <span class="auth-optional-tag">(Optional)</span></span>
-        <input type="tel" name="mobile" placeholder="+91 98765 43210" autocomplete="tel" />
-      </label>
-      <label class="auth-field">
-        <span>Password</span>
-        <input type="password" name="password" placeholder="Create a password (min. 6 chars)" minlength="6" required autocomplete="new-password" />
-      </label>
-      <button type="submit" class="auth-submit" id="signupSubmitBtn">Sign In &amp; Continue →</button>
-    </form>
-
-    <!-- Account Information View (shown when clicking Account while signed in) -->
-    <div class="account-card" id="accountInfoView">
+    <div class="account-card active" id="accountInfoView">
       <div class="account-hero">
         <div class="account-hero-avatar" id="infoAvatar">GS</div>
         <div>
@@ -1373,31 +1318,18 @@
     }
   }
 
-  // Blurred page gate + username availability check + strict credential validation
+  // Account state. Login and sign-up happen on login.html; this page only shows who is signed in.
   (() => {
     const STORAGE_KEY = 'prepspace-user';
     const ACCOUNTS_KEY = 'prepspace-accounts';
     const authPanel = document.getElementById('authPanel');
     const closeAuthBtn = document.getElementById('closeAuthBtn');
-    const authEyebrow = document.getElementById('authEyebrow');
-    const authTitle = document.getElementById('authTitle');
-    const authTabsBar = document.getElementById('authTabsBar');
-    const authError = document.getElementById('authError');
-    const loginForm = document.getElementById('loginForm');
-    const signupForm = document.getElementById('signupForm');
-    const signupUsernameInput = document.getElementById('signupUsernameInput');
-    const usernameTickBadge = document.getElementById('usernameTickBadge');
-    const usernameHint = document.getElementById('usernameHint');
-    const signupSubmitBtn = document.getElementById('signupSubmitBtn');
-    const accountInfoView = document.getElementById('accountInfoView');
-    const tabs = [...document.querySelectorAll('[data-auth-tab]')];
     const loginTopBtn = document.getElementById('loginTopBtn');
     const sidebarUserName = document.getElementById('sidebarUserName');
     const sidebarUserStatus = document.getElementById('sidebarUserStatus');
     const sidebarAvatar = document.getElementById('sidebarAvatar');
     const welcomeHeading = document.getElementById('welcomeHeading');
     let authTrigger = null;
-    let usernameCheckTimer = null;
 
     function getSavedUser() {
       try {
@@ -1424,21 +1356,6 @@
       localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(list));
     }
 
-    function isAuthenticated() {
-      return Boolean(getSavedUser());
-    }
-
-    function showAuthError(message) {
-      if (!authError) return;
-      if (!message) {
-        authError.textContent = '';
-        authError.classList.remove('show');
-        return;
-      }
-      authError.textContent = message;
-      authError.classList.add('show');
-    }
-
     function getInitials(label) {
       const parts = String(label || 'PS').trim().split(/[\s@._-]+/).filter(Boolean);
       if (!parts.length) return 'PS';
@@ -1452,99 +1369,6 @@
       if (cleaned.includes('@')) return cleaned.split('@')[0];
       return cleaned.split(/\s+/)[0];
     }
-
-    function evaluateLocalUsername(rawVal) {
-      const cleaned = String(rawVal || '').trim().toLowerCase();
-      if (!cleaned) {
-        return { state: 'empty', message: '3–20 chars: letters, numbers, or underscores.' };
-      }
-      if (!/^[a-z0-9_]{3,20}$/.test(cleaned)) {
-        return {
-          state: 'taken',
-          message: 'Invalid username — use 3–20 letters, numbers, or underscores.'
-        };
-      }
-      const accounts = getAccounts();
-      const exists = accounts.some(acc =>
-        (acc.username && acc.username.trim().toLowerCase() === cleaned) ||
-        (acc.name && acc.name.trim().toLowerCase() === cleaned)
-      );
-      if (exists) {
-        return {
-          state: 'taken',
-          message: `@${cleaned} is already taken. You cannot sign in with this username.`
-        };
-      }
-      return {
-        state: 'available',
-        message: `@${cleaned} is available!`
-      };
-    }
-
-    function applyUsernameBadge(result) {
-      signupUsernameInput.classList.remove('is-available', 'is-taken');
-      usernameTickBadge.classList.remove('available', 'taken');
-      usernameHint.classList.remove('available', 'taken');
-
-      if (result.state === 'available') {
-        signupUsernameInput.classList.add('is-available');
-        usernameTickBadge.textContent = '✓';
-        usernameTickBadge.classList.add('available');
-        usernameHint.textContent = result.message;
-        usernameHint.classList.add('available');
-        signupSubmitBtn.disabled = false;
-      } else if (result.state === 'taken') {
-        signupUsernameInput.classList.add('is-taken');
-        usernameTickBadge.textContent = '✕';
-        usernameTickBadge.classList.add('taken');
-        usernameHint.textContent = result.message;
-        usernameHint.classList.add('taken');
-        signupSubmitBtn.disabled = true;
-      } else {
-        usernameTickBadge.textContent = '';
-        usernameHint.textContent = result.message;
-        signupSubmitBtn.disabled = false;
-      }
-    }
-
-    async function checkUsernameAvailability() {
-      const rawVal = signupUsernameInput.value;
-      const localResult = evaluateLocalUsername(rawVal);
-      applyUsernameBadge(localResult);
-
-      if (localResult.state !== 'available') return localResult;
-
-      const cleaned = rawVal.trim().toLowerCase();
-      clearTimeout(usernameCheckTimer);
-      return new Promise(resolve => {
-        usernameCheckTimer = setTimeout(async () => {
-          try {
-            const res = await fetch(
-              `${API_BASE}/api/auth/check-username?username=${encodeURIComponent(cleaned)}`,
-              { signal: AbortSignal.timeout(4000) }
-            );
-            if (res.ok) {
-              const data = await res.json();
-              if (signupUsernameInput.value.trim().toLowerCase() !== cleaned) return resolve(localResult);
-              if (data.available === false) {
-                const takenRes = {
-                  state: 'taken',
-                  message: `@${cleaned} is already taken. You cannot sign in with this username.`
-                };
-                applyUsernameBadge(takenRes);
-                return resolve(takenRes);
-              }
-            }
-          } catch (_) {}
-          resolve(localResult);
-        }, 180);
-      });
-    }
-
-    signupUsernameInput.addEventListener('input', () => {
-      showAuthError('');
-      checkUsernameAvailability();
-    });
 
     function syncUserUI(user) {
       if (!user) {
@@ -1580,90 +1404,24 @@
         : 'Active session';
     }
 
-    function replayDialogAnimation() {
-      const dialog = document.getElementById('authDialog');
-      if (!dialog) return;
-      dialog.style.animation = 'none';
-      void dialog.offsetWidth;
-      dialog.style.animation = '';
+    function goToLogin(mode) {
+      location.href = `login.html?mode=${mode}&next=index.html`;
     }
 
-    function showAuthFormTab(mode) {
-      const isLogin = mode !== 'signup';
-      showAuthError('');
-      accountInfoView.classList.remove('active');
-      authTabsBar.style.display = 'grid';
-      tabs.forEach(t => {
-        const active = t.dataset.authTab === (isLogin ? 'login' : 'signup');
-        t.classList.toggle('active', active);
-        t.setAttribute('aria-selected', String(active));
-      });
-      loginForm.classList.toggle('active', isLogin);
-      signupForm.classList.toggle('active', !isLogin);
-      authEyebrow.textContent = 'PREPSPACE PORTAL';
-      authTitle.textContent = isLogin ? 'Welcome back' : 'Sign in to PrepSpace';
-      if (!isLogin) {
-        checkUsernameAvailability();
-      }
-    }
-
-    function showAccountView(user) {
-      showAuthError('');
-      authTabsBar.style.display = 'none';
-      loginForm.classList.remove('active');
-      signupForm.classList.remove('active');
-      accountInfoView.classList.add('active');
-      authEyebrow.textContent = 'ACCOUNT DETAILS';
-      authTitle.textContent = 'Your Profile';
+    function openAccountPanel(trigger) {
+      const user = getSavedUser();
+      if (!user) { goToLogin('login'); return; }   // visitors who are not signed in go to the login page
+      authTrigger = trigger || null;
       populateAccountInfoView(user);
-    }
-
-    function lockPageWithPortal(mode = 'login') {
-      document.body.classList.add('auth-locked', 'modal-open');
-      showAuthFormTab(mode);
-      authPanel.classList.add('active');
-      authPanel.setAttribute('aria-hidden', 'false');
-      replayDialogAnimation();
-      const firstInput = authPanel.querySelector('form.active input');
-      if (firstInput) firstInput.focus();
-    }
-
-    function unlockPageAfterAuth(accountRecord) {
-      showAuthError('');
-      const sessionUser = { ...accountRecord };
-      delete sessionUser.password;
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(sessionUser));
-      syncUserUI(sessionUser);
-      refreshDashboard(sessionUser);
-
-      document.body.classList.remove('auth-locked', 'modal-open');
-      authPanel.classList.remove('active');
-      authPanel.setAttribute('aria-hidden', 'true');
-      if (authTrigger && typeof authTrigger.focus === 'function') {
-        authTrigger.focus();
-        authTrigger = null;
-      }
-    }
-
-    function openPortalFromTrigger(requestedMode, trigger = null) {
-      authTrigger = trigger;
-      const currentUser = getSavedUser();
-      if (currentUser && requestedMode !== 'login' && requestedMode !== 'signup') {
-        showAccountView(currentUser);
-      } else {
-        showAuthFormTab(requestedMode === 'signup' ? 'signup' : 'login');
-      }
       document.body.classList.add('modal-open');
       authPanel.classList.add('active');
       authPanel.setAttribute('aria-hidden', 'false');
-      replayDialogAnimation();
-      const focusTarget = authPanel.querySelector('.auth-form.active input, #switchAccountBtn, #closeAuthBtn');
-      if (focusTarget) focusTarget.focus();
+      const dialog = document.getElementById('authDialog');
+      dialog.style.animation = 'none'; void dialog.offsetWidth; dialog.style.animation = '';
+      closeAuthBtn.focus();
     }
 
-    function closePortal() {
-      if (!isAuthenticated()) return;
-      showAuthError('');
+    function closeAccountPanel() {
       authPanel.classList.remove('active');
       authPanel.setAttribute('aria-hidden', 'true');
       document.body.classList.remove('modal-open');
@@ -1677,37 +1435,28 @@
       const trigger = e.target.closest('[data-open-auth], .js-auth-trigger');
       if (!trigger) return;
       if (trigger.tagName === 'A') e.preventDefault();
-      openPortalFromTrigger(trigger.dataset.openAuth || 'account', trigger);
+      const mode = trigger.dataset.openAuth;
+      if (mode === 'login' || mode === 'signup') { goToLogin(mode); return; }
+      openAccountPanel(trigger);
     });
 
-    tabs.forEach(tab => tab.addEventListener('click', () => showAuthFormTab(tab.dataset.authTab)));
-    document.getElementById('switchAccountBtn').addEventListener('click', () => {
-      showAuthFormTab('login');
-      const firstInput = loginForm.querySelector('input');
-      if (firstInput) firstInput.focus();
-    });
+    document.getElementById('switchAccountBtn').addEventListener('click', () => goToLogin('login'));
     document.getElementById('logoutBtn').addEventListener('click', () => {
       localStorage.removeItem(STORAGE_KEY);
+      closeAccountPanel();
       syncUserUI(null);
       refreshDashboard(null);
-      loginForm.reset();
-      signupForm.reset();
-      applyUsernameBadge(evaluateLocalUsername(''));
-      lockPageWithPortal('login');
       showToast('Logged out');
     });
-
-    closeAuthBtn.addEventListener('click', closePortal);
+    closeAuthBtn.addEventListener('click', closeAccountPanel);
     authPanel.addEventListener('click', (e) => {
-      if (e.target === authPanel && isAuthenticated()) closePortal();
+      if (e.target === authPanel) closeAccountPanel();
     });
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && authPanel.classList.contains('active') && isAuthenticated()) {
-        closePortal();
-      }
+      if (e.key === 'Escape' && authPanel.classList.contains('active')) closeAccountPanel();
     });
 
-    // ---- Server helpers (accounts live in the backend DB; localStorage is only an offline fallback) ----
+    // Accounts created while the server was unreachable are pushed to the server the next time it is reachable.
     async function apiPost(path, body, timeoutMs = 20000) {
       const res = await fetch(`${API_BASE}${path}`, {
         method: 'POST',
@@ -1720,29 +1469,6 @@
       return { ok: res.ok, status: res.status, data };
     }
 
-    function serverUserToRecord(u) {
-      return {
-        id: u.id,
-        username: u.username,
-        name: u.name,
-        email: u.email,
-        ...(u.mobile ? { mobile: u.mobile } : {}),
-        synced: true,
-        loggedInAt: Date.now()
-      };
-    }
-
-    // Remember a server-verified account locally (WITHOUT its password) so username checks work offline.
-    function rememberSyncedAccount(record) {
-      const accounts = getAccounts().filter(a =>
-        !(a.username && a.username.toLowerCase() === record.username.toLowerCase())
-      );
-      accounts.unshift(record);
-      saveAccounts(accounts);
-    }
-
-    // Accounts created while the server was unreachable (or before the server stored users)
-    // are pushed to the server the next time it is reachable.
     async function syncPendingAccounts() {
       const accounts = getAccounts();
       let changed = false;
@@ -1755,7 +1481,6 @@
           };
           let r = await apiPost('/api/auth/signup', payload);
           if (r.status === 409) {
-            // Already on the server: same person if the password matches, otherwise a real conflict.
             r = await apiPost('/api/auth/login', { identifier: acc.username, password: acc.password });
             if (!r.ok) { acc.syncConflict = true; changed = true; continue; }
           }
@@ -1772,151 +1497,11 @@
       if (changed) saveAccounts(accounts);
     }
 
-    function setBusy(form, busy) {
-      const btn = form.querySelector('.auth-submit');
-      if (btn) btn.disabled = busy;
-    }
-
-    // Login: server first; falls back to this browser's local accounts only if the server is unreachable.
-    loginForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const fd = new FormData(loginForm);
-      const rawId = String(fd.get('identifier') || '').trim().toLowerCase().replace(/^@/, '');
-      const password = String(fd.get('password') || '');
-      showAuthError('');
-      setBusy(loginForm, true);
-      showLoading('Signing you in…', 'Checking your details');
-
-      try {
-        await syncPendingAccounts();
-        const r = await apiPost('/api/auth/login', { identifier: rawId, password });
-        if (!r.ok) {
-          showAuthError((r.data && r.data.detail) || 'Login failed. Please try again.');
-          return;
-        }
-        const record = serverUserToRecord(r.data);
-        rememberSyncedAccount(record);
-        unlockPageAfterAuth(record);
-        showToast(`Logged in as @${record.username}`);
-        return;
-      } catch (_) {
-        // Server unreachable → offline fallback below
-      } finally {
-        setBusy(loginForm, false);
-        hideLoading();
-      }
-
-      const accounts = getAccounts();
-      const matched = accounts.find(acc => {
-        const userMatch = acc.username && acc.username.trim().toLowerCase() === rawId;
-        const emailMatch = acc.email && acc.email.trim().toLowerCase() === rawId;
-        const nameMatch = acc.name && acc.name.trim().toLowerCase() === rawId;
-        return userMatch || emailMatch || nameMatch;
-      });
-
-      if (!matched) {
-        showAuthError('Cannot reach the server and no local account matches. Start the backend and try again.');
-        return;
-      }
-      if (!matched.password) {
-        showAuthError('Cannot reach the server to verify this account. Start the backend and try again.');
-        return;
-      }
-      if (matched.password !== password) {
-        showAuthError('Incorrect password. Please try again.');
-        return;
-      }
-
-      matched.loggedInAt = Date.now();
-      saveAccounts(accounts);
-      unlockPageAfterAuth(matched);
-      showToast(`Logged in (offline) as ${matched.username ? '@' + matched.username : matched.name}`);
-    });
-
-    // Sign In / Sign Up: requires available username + email + password
-    signupForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const fd = new FormData(signupForm);
-      const username = String(fd.get('username') || '').trim().toLowerCase();
-      const fullName = String(fd.get('name') || '').trim();
-      const email = String(fd.get('email') || '').trim();
-      const mobile = String(fd.get('mobile') || '').trim();
-      const password = String(fd.get('password') || '');
-
-      const checkResult = evaluateLocalUsername(username);
-      applyUsernameBadge(checkResult);
-
-      if (checkResult.state !== 'available') {
-        showAuthError(checkResult.message);
-        signupUsernameInput.focus();
-        return;
-      }
-
-      const accounts = getAccounts();
-      const duplicateEmail = accounts.some(acc =>
-        acc.email && acc.email.trim().toLowerCase() === email.toLowerCase()
-      );
-
-      if (duplicateEmail) {
-        showAuthError('This email is already registered. Please switch to Log In.');
-        return;
-      }
-
-      showAuthError('');
-      setBusy(signupForm, true);
-      showLoading('Creating your account…', 'This will only take a moment');
-      try {
-        // 1) Create the account on the server (single source of truth for every user's data)
-        try {
-          const r = await apiPost('/api/auth/signup', { username, name: fullName, email, mobile: mobile || null, password });
-          if (!r.ok) {
-            showAuthError((r.data && r.data.detail) || 'Could not create the account. Please try again.');
-            if (r.status === 409) applyUsernameBadge({ state: 'taken', message: `@${username} is already taken. You cannot sign in with this username.` });
-            return;
-          }
-          const record = serverUserToRecord(r.data);
-          rememberSyncedAccount(record);
-          unlockPageAfterAuth(record);
-          showToast(`Signed in as @${username}`);
-          return;
-        } catch (_) {
-          // Server unreachable → create a local-only account that syncs later
-        }
-
-        const newAccount = {
-          id: 'acc-' + Date.now(),
-          username,
-          name: fullName,
-          email,
-          password,
-          synced: false,
-          ...(mobile ? { mobile } : {}),
-          loggedInAt: Date.now()
-        };
-        accounts.unshift(newAccount);
-        saveAccounts(accounts);
-        unlockPageAfterAuth(newAccount);
-        showToast(`Signed in as @${username} (offline — will sync when the server is available)`);
-      } finally {
-        setBusy(signupForm, false);
-        hideLoading();
-      }
-    });
-
     syncPendingAccounts();
 
     const savedUser = getSavedUser();
-    if (savedUser) {
-      syncUserUI(savedUser);
-      refreshDashboard(savedUser);
-      document.body.classList.remove('auth-locked', 'modal-open');
-      authPanel.classList.remove('active');
-      authPanel.setAttribute('aria-hidden', 'true');
-    } else {
-      syncUserUI(null);
-      refreshDashboard(null);
-      lockPageWithPortal('login');
-    }
+    syncUserUI(savedUser);
+    refreshDashboard(savedUser);
   })();
 
   const now = new Date();
@@ -1924,5 +1509,6 @@
     weekday: 'long', day: '2-digit', month: 'long', year: 'numeric'
   }).format(now);
 </script>
+<script src="auth-gate.js"></script>
 </body>
 </html>

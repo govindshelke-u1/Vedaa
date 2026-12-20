@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vedaa — Log in / Sign up</title>
+  <style>
+    :root {
+      --bg: #F8F8FC; --card: #FFFFFF; --primary: #7567A8; --primary-soft: #EEE9FF;
+      --text: #252438; --muted: #68677B; --border: #E7E6EF; --surface: #F5F5FA;
+      --success: #43866D; --warning: #B87932; --danger: #C24C4C;
+    }
+    [data-theme="dark"] {
+      --bg: #14121D; --card: #282536; --primary: #B7A7FF; --primary-soft: #3A3158;
+      --text: #FAF8FF; --muted: #C2BDCF; --border: #4A455B; --surface: #302C3D;
+      --success: #80BDA2; --warning: #E0AE72; --danger: #EB8686;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; transition: background .2s, color .2s; }
+    button, input { font: inherit; }
+    a { color: inherit; text-decoration: none; }
+    .eyebrow { color: var(--primary); font-size: 10px; font-weight: 800; letter-spacing: 1.2px; }
+    .login-wrap { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 28px 18px; }
+    .login-brand { display: block; }
+    .login-brand .brand-logo { width: 190px; }
+    .back-link { color: var(--muted); font-size: 12.5px; font-weight: 700; }
+    .back-link:hover { color: var(--primary); }
+    /* Vedaa logo */
+    .brand { display: flex; align-items: center; }
+    .brand-logo { width: 150px; height: auto; display: block; overflow: visible; flex: 0 0 auto; }
+    .vedaa-brand-wordmark { fill: #1a0d5c; color: #1a0d5c; transition: fill 0.35s ease, color 0.35s ease; }
+    [data-theme="dark"] .vedaa-brand-wordmark { fill: #f8fafc; color: #f8fafc; }
+    .vedaa-logo-svg .indigo-part { fill: #1a0d5c; transition: fill 0.35s ease; }
+    [data-theme="dark"] .vedaa-logo-svg .indigo-part { fill: #4f46e5; }
+    .vedaa-logo-svg .cap-top-part { fill: #1a0d5c; transition: fill 0.35s ease; }
+    [data-theme="dark"] .vedaa-logo-svg .cap-top-part { fill: #6366f1; }
+    /* Continuous subtle animations for sidebar & mobile Vedaa logos */
+    .brand-tassel,
+    .mobile-brand-tassel {
+      transform-box: fill-box;
+      transform-origin: top center;
+      animation: vedaaIdleTassel 4.8s ease-in-out infinite;
+    }
+    .brand-arrow,
+    .mobile-brand-arrow {
+      animation: vedaaIdleArrowGlow 3.6s ease-in-out infinite;
+    }
+    .brand-cap,
+    .mobile-brand-cap {
+      transform-box: fill-box;
+      transform-origin: center bottom;
+      transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .brand:hover .brand-cap,
+    .mobile-brand:hover .mobile-brand-cap {
+      transform: translateY(-2.5px) rotate(-2deg);
+    }
+    .brand:hover .brand-arrow,
+    .mobile-brand:hover .mobile-brand-arrow {
+      filter: drop-shadow(0 0 6px rgba(255, 176, 0, 0.7));
+    }
+    @keyframes vedaaIdleTassel {
+      0%, 100% { transform: rotate(0deg); }
+      20% { transform: rotate(6deg); }
+      45% { transform: rotate(-4.5deg); }
+      65% { transform: rotate(2.5deg); }
+      82% { transform: rotate(-1deg); }
+    }
+    @keyframes vedaaIdleArrowGlow {
+      0%, 100% {
+        filter: drop-shadow(0 0 0px rgba(255, 176, 0, 0));
+        opacity: 0.96;
+      }
+      50% {
+        filter: drop-shadow(0 0 5px rgba(255, 176, 0, 0.55));
+        opacity: 1;
+      }
+    }
+    .auth-dialog {
+      width: min(520px, 100%);
+      background: var(--card); color: var(--text);
+      border: 1px solid var(--border); border-radius: 26px;
+      padding: 32px 34px;
+      box-shadow: 0 26px 70px rgba(24, 18, 52, 0.28);
+      transform-origin: center;
+      max-height: 92vh; overflow-y: auto;
+    }
+    [data-theme="dark"] .auth-dialog {
+      box-shadow: 0 28px 72px rgba(0, 0, 0, 0.52);
+    }
+
+    @keyframes authPanelFadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    @keyframes authDialogReveal {
+      from {
+        opacity: 0;
+        transform: translateY(18px) scale(.95);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+    @keyframes authFormEnter {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .auth-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; margin-bottom: 20px; }
+    .auth-top h2 { margin: 0; font-size: 25px; letter-spacing: -.5px; }
+    .auth-close {
+      width: 38px; height: 38px; border-radius: 12px;
+      border: 1px solid var(--border); background: var(--surface); color: var(--text);
+      cursor: pointer; display: grid; place-items: center; font-weight: 700;
+      transition: transform .2s ease, border-color .2s ease, background .2s ease;
+    }
+    .auth-close:hover {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      transform: rotate(90deg);
+    }
+    .auth-tabs {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+      background: var(--surface); padding: 5px; border-radius: 14px;
+      border: 1px solid var(--border); margin-bottom: 16px;
+    }
+    .auth-tab {
+      border: 0; background: transparent; color: var(--muted);
+      padding: 10px 14px; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer;
+      transition: background .22s ease, color .22s ease, transform .18s ease;
+    }
+    .auth-tab:hover { color: var(--text); }
+    .auth-tab.active {
+      background: var(--primary-soft); color: var(--primary);
+      box-shadow: 0 2px 8px rgba(117, 103, 168, .12);
+    }
+    .auth-error {
+      display: none;
+      padding: 10px 13px;
+      border-radius: 11px;
+      margin-bottom: 14px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--danger);
+      background: color-mix(in srgb, var(--danger) 11%, var(--surface));
+      border: 1px solid color-mix(in srgb, var(--danger) 35%, var(--border));
+    }
+    .auth-error.show { display: block; }
+    .auth-form { display: none; gap: 14px; }
+    .auth-form.active {
+      display: grid;
+      animation: authFormEnter .28s cubic-bezier(.2,.8,.2,1) both;
+    }
+    .auth-field { display: grid; gap: 6px; font-size: 12.5px; font-weight: 650; color: var(--muted); }
+    .auth-optional-tag { font-weight: 550; color: var(--muted); opacity: .85; font-size: 11.5px; }
+    .input-with-tick {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .input-with-tick input {
+      padding-right: 42px;
+    }
+    .input-with-tick input.is-available {
+      border-color: var(--success);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--success) 16%, transparent);
+    }
+    .input-with-tick input.is-taken {
+      border-color: var(--danger);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 16%, transparent);
+    }
+    .username-status-badge {
+      position: absolute;
+      right: 12px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      font-size: 12.5px;
+      font-weight: 800;
+      pointer-events: none;
+    }
+    .username-status-badge.available {
+      display: inline-flex;
+      color: var(--success);
+      background: color-mix(in srgb, var(--success) 15%, transparent);
+    }
+    .username-status-badge.taken {
+      display: inline-flex;
+      color: var(--danger);
+      background: color-mix(in srgb, var(--danger) 15%, transparent);
+    }
+    .username-hint {
+      font-size: 11px;
+      font-weight: 600;
+      min-height: 15px;
+      color: var(--muted);
+    }
+    .username-hint.available { color: var(--success); }
+    .username-hint.taken { color: var(--danger); }
+
+    .auth-field input {
+      width: 100%; border: 1px solid var(--border); border-radius: 12px;
+      background: var(--surface); color: var(--text); padding: 11.5px 14px; font-size: 14px; outline: none;
+      transition: border-color .2s ease, box-shadow .2s ease, background .2s ease;
+    }
+    .auth-field input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 18%, transparent);
+    }
+    .auth-submit {
+      border: 0; border-radius: 13px; padding: 13px 18px; margin-top: 4px;
+      background: linear-gradient(120deg, var(--primary), #8D72F0); color: #fff;
+      font-size: 14px; font-weight: 750; cursor: pointer;
+      transition: transform .2s ease, box-shadow .2s ease, filter .2s ease;
+      box-shadow: 0 8px 20px rgba(117, 103, 168, .26);
+    }
+    .auth-submit:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 24px rgba(117, 103, 168, .34);
+      filter: brightness(1.03);
+    }
+    .auth-submit:disabled {
+      opacity: .55;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+    .auth-submit:active:not(:disabled) { transform: translateY(0) scale(.99); }
+    [data-theme="dark"] .auth-submit { color: #14121D; }
+    .auth-dialog { animation: authDialogReveal .38s cubic-bezier(.18,.89,.32,1.12) both; }
+    .signed-view { display: none; gap: 14px; }
+    .signed-view.active { display: grid; animation: authFormEnter .28s cubic-bezier(.2,.8,.2,1) both; }
+    .signed-view p { margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.6; }
+    .link-btn { display: block; text-align: center; }
+    .loading-overlay { position: fixed; inset: 0; z-index: 1000; display: none; align-items: center; justify-content: center; background: rgba(14,12,22,.55); backdrop-filter: blur(3px); }
+    .loading-overlay.show { display: flex; }
+    .loading-card { background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 20px; padding: 28px 38px; display: flex; flex-direction: column; align-items: center; gap: 12px; box-shadow: 0 18px 50px rgba(0,0,0,.25); text-align: center; max-width: 320px; }
+    .spinner { width: 46px; height: 46px; border-radius: 50%; border: 4px solid var(--primary-soft); border-top-color: var(--primary); animation: spin .8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading-title { font-size: 15px; font-weight: 750; }
+    .loading-sub { font-size: 12px; color: var(--muted); min-height: 16px; line-height: 1.5; }
+    .toast { position: fixed; bottom: 22px; left: 50%; transform: translate(-50%, 20px); background: var(--text); color: var(--card); padding: 11px 16px; border-radius: 12px; font-size: 13px; font-weight: 650; opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; z-index: 1100; max-width: 90vw; text-align: center; }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    @media (max-width: 520px) { .auth-dialog { padding: 26px 20px; border-radius: 22px; } }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+  </style>
+</head>
+<body>
+<div class="login-wrap">
+  <a class="login-brand" href="index.html" aria-label="Back to Vedaa">
+    <svg class="brand-logo vedaa-logo-svg" viewBox="0 0 560 205" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Vedaa">
+        <defs>
+          <linearGradient id="sbVLeftGrad" x1="25" y1="55" x2="112" y2="148" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#1a0d5c" />
+            <stop offset="100%" stop-color="#2c168f" />
+          </linearGradient>
+          <linearGradient id="sbVRightGrad" x1="112" y1="148" x2="195" y2="55" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#2c168f" />
+            <stop offset="55%" stop-color="#5331d6" />
+            <stop offset="100%" stop-color="#7c52ff" />
+          </linearGradient>
+          <linearGradient id="sbGoldArrowGrad" x1="72" y1="138" x2="148" y2="75" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#f59e0b" />
+            <stop offset="100%" stop-color="#ffc107" />
+          </linearGradient>
+        </defs>
+        <path class="indigo-part" d="M112 184C92 167 66 158 34 164L42 149C71 144 95 153 112 172Z" />
+        <path class="indigo-part" d="M112 184C132 167 158 158 190 164L182 149C153 144 129 153 112 172Z" />
+        <path fill="#6c42f5" d="M112 167C94 150 71 141 44 145L51 132C75 129 97 137 112 155Z" />
+        <path fill="#6c42f5" d="M112 167C130 150 153 141 180 145L173 132C149 129 127 137 112 155Z" />
+        <path fill="url(#sbVLeftGrad)" d="M28 56C46 54 63 59 73 72L112 126V152L76 116C56 96 42 74 28 56Z" />
+        <path fill="url(#sbVRightGrad)" d="M196 56C178 54 161 59 151 72L112 126V152L148 116C168 96 182 74 196 56Z" />
+        <g class="brand-arrow">
+          <path d="M71 132C94 128 116 114 134 91" stroke="url(#sbGoldArrowGrad)" stroke-width="11" stroke-linecap="round" fill="none" />
+          <polygon fill="#ffb000" points="120,82 148,73 146,102 135,91" />
+        </g>
+        <g class="brand-cap">
+          <path class="indigo-part" d="M88 53V68L112 80L136 68V53L112 65L88 53Z" />
+          <polygon class="cap-top-part" points="112,24 155,41 112,58 69,41" />
+          <g class="brand-tassel">
+            <line x1="150" y1="43" x2="150" y2="61" stroke="#ffb000" stroke-width="3" stroke-linecap="round" />
+            <circle cx="150" cy="62" r="2.8" fill="#f59e0b" />
+            <path d="M147.2 64L152.8 64L154 71.5C151.3 72.5 148.7 72.5 146 71.5L147.2 64Z" fill="#ffb000" />
+          </g>
+        </g>
+        <text x="206" y="138" font-family="Inter, sans-serif" font-size="94" font-weight="800" letter-spacing="-3.5" class="vedaa-brand-wordmark">Vedaa</text>
+      </svg>
+  </a>
+
+  <div class="auth-dialog" id="authDialog">
+    <div class="auth-top">
+      <div>
+        <div class="eyebrow" id="authEyebrow" style="margin-bottom:4px;">VEDAA PORTAL</div>
+        <h2 id="authTitle">Welcome back</h2>
+      </div>
+    </div>
+
+    <div class="signed-view" id="signedView">
+      <p id="signedText">You are already signed in.</p>
+      <a class="auth-submit link-btn" id="continueBtn" href="index.html">Continue to the website →</a>
+      <button type="button" class="account-secondary-btn" id="useAnotherBtn">Log out and use another account</button>
+    </div>
+
+    <div id="formsArea">
+      <div class="auth-tabs" id="authTabsBar" role="tablist" aria-label="Authentication mode">
+        <button type="button" class="auth-tab active" role="tab" aria-selected="true" data-auth-tab="login">Log In</button>
+        <button type="button" class="auth-tab" role="tab" aria-selected="false" data-auth-tab="signup">Sign In / Sign Up</button>
+      </div>
+
+      <div class="auth-error" id="authError" role="alert"></div>
+
+      <form class="auth-form active" id="loginForm">
+        <label class="auth-field">
+          <span>Username, Full Name, or Email</span>
+          <input type="text" name="identifier" placeholder="e.g. govind_ai or aarav@example.com" required autocomplete="username" />
+        </label>
+        <label class="auth-field">
+          <span>Password</span>
+          <input type="password" name="password" placeholder="Enter your password" required autocomplete="current-password" />
+        </label>
+        <button type="submit" class="auth-submit">Log In →</button>
+      </form>
+
+      <form class="auth-form" id="signupForm">
+        <label class="auth-field">
+          <span>Username</span>
+          <div class="input-with-tick">
+            <input type="text" name="username" id="signupUsernameInput" placeholder="Choose a unique username (e.g. govind_ai)" required autocomplete="username" />
+            <span class="username-status-badge" id="usernameTickBadge" aria-hidden="true"></span>
+          </div>
+          <span class="username-hint" id="usernameHint">3–20 chars: letters, numbers, or underscores.</span>
+        </label>
+        <label class="auth-field">
+          <span>Full Name</span>
+          <input type="text" name="name" placeholder="Your full name" required autocomplete="name" />
+        </label>
+        <label class="auth-field">
+          <span>Email Address</span>
+          <input type="email" name="email" placeholder="you@example.com" required autocomplete="email" />
+        </label>
+        <label class="auth-field">
+          <span>Mobile No. <span class="auth-optional-tag">(Optional)</span></span>
+          <input type="tel" name="mobile" placeholder="+91 98765 43210" autocomplete="tel" />
+        </label>
+        <label class="auth-field">
+          <span>Password</span>
+          <input type="password" name="password" placeholder="Create a password (min. 6 chars)" minlength="6" required autocomplete="new-password" />
+        </label>
+        <button type="submit" class="auth-submit" id="signupSubmitBtn">Sign In &amp; Continue →</button>
+      </form>
+    </div>
+  </div>
+
+  <a class="back-link" href="index.html" id="backLink">← Back to website</a>
+</div>
+
+<div class="loading-overlay" id="loadingOverlay" role="status" aria-live="polite">
+  <div class="loading-card">
+    <div class="spinner"></div>
+    <div class="loading-title" id="loadingTitle">Loading…</div>
+    <div class="loading-sub" id="loadingSub"></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+  const API_BASE = 'https://vedaa-six.vercel.app';
+  const STORAGE_KEY = 'prepspace-user';
+  const ACCOUNTS_KEY = 'prepspace-accounts';
+  const root = document.documentElement;
+  if (localStorage.getItem('prepspace-theme') === 'dark') root.setAttribute('data-theme', 'dark');
+
+  const params = new URLSearchParams(location.search);
+  const startMode = params.get('mode') === 'signup' ? 'signup' : 'login';
+  // Only plain page names are allowed, so this page can never send people to another website.
+  function nextUrl() {
+    const n = params.get('next') || '';
+    return /^[A-Za-z0-9_-]+\.html(\?[A-Za-z0-9_=&%.-]*)?(#[A-Za-z0-9_-]*)?$/.test(n) ? n : 'index.html';
+  }
+
+  const authEyebrow = document.getElementById('authEyebrow');
+  const authTitle = document.getElementById('authTitle');
+  const authError = document.getElementById('authError');
+  const loginForm = document.getElementById('loginForm');
+  const signupForm = document.getElementById('signupForm');
+  const signupUsernameInput = document.getElementById('signupUsernameInput');
+  const usernameTickBadge = document.getElementById('usernameTickBadge');
+  const usernameHint = document.getElementById('usernameHint');
+  const signupSubmitBtn = document.getElementById('signupSubmitBtn');
+  const tabs = [...document.querySelectorAll('[data-auth-tab]')];
+  let usernameCheckTimer = null;
+
+  // ----- loading overlay + toast -----
+  let loadingHintTimer, toastTimer;
+  function showLoading(title, sub) {
+    document.getElementById('loadingTitle').textContent = title || 'Loading…';
+    document.getElementById('loadingSub').textContent = sub || '';
+    document.getElementById('loadingOverlay').classList.add('show');
+    clearTimeout(loadingHintTimer);
+    loadingHintTimer = setTimeout(() => {
+      document.getElementById('loadingSub').textContent = 'Still working — the server may be waking up. This can take a few seconds…';
+    }, 4000);
+  }
+  function hideLoading() { clearTimeout(loadingHintTimer); document.getElementById('loadingOverlay').classList.remove('show'); }
+  function showToast(message) {
+    const t = document.getElementById('toast');
+    t.textContent = message; t.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2400);
+  }
+
+  // ----- storage helpers -----
+  function getSavedUser() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+      if (!parsed || typeof parsed.name !== 'string' || !parsed.name.trim()) return null;
+      return parsed;
+    } catch (_) { return null; }
+  }
+  function getAccounts() {
+    try {
+      const list = JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || '[]');
+      return Array.isArray(list) ? list : [];
+    } catch (_) { return []; }
+  }
+  function saveAccounts(list) { localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(list)); }
+
+  function showAuthError(message) {
+    if (!message) { authError.textContent = ''; authError.classList.remove('show'); return; }
+    authError.textContent = message; authError.classList.add('show');
+  }
+
+  // ----- username checks -----
+  function evaluateLocalUsername(rawVal) {
+    const cleaned = String(rawVal || '').trim().toLowerCase();
+    if (!cleaned) return { state: 'empty', message: '3–20 chars: letters, numbers, or underscores.' };
+    if (!/^[a-z0-9_]{3,20}$/.test(cleaned)) {
+      return { state: 'taken', message: 'Invalid username — use 3–20 letters, numbers, or underscores.' };
+    }
+    const exists = getAccounts().some(acc =>
+      (acc.username && acc.username.trim().toLowerCase() === cleaned) ||
+      (acc.name && acc.name.trim().toLowerCase() === cleaned)
+    );
+    if (exists) return { state: 'taken', message: `@${cleaned} is already taken. You cannot sign in with this username.` };
+    return { state: 'available', message: `@${cleaned} is available!` };
+  }
+  function applyUsernameBadge(result) {
+    signupUsernameInput.classList.remove('is-available', 'is-taken');
+    usernameTickBadge.classList.remove('available', 'taken');
+    usernameHint.classList.remove('available', 'taken');
+    if (result.state === 'available') {
+      signupUsernameInput.classList.add('is-available');
+      usernameTickBadge.textContent = '✓'; usernameTickBadge.classList.add('available');
+      usernameHint.textContent = result.message; usernameHint.classList.add('available');
+      signupSubmitBtn.disabled = false;
+    } else if (result.state === 'taken') {
+      signupUsernameInput.classList.add('is-taken');
+      usernameTickBadge.textContent = '✕'; usernameTickBadge.classList.add('taken');
+      usernameHint.textContent = result.message; usernameHint.classList.add('taken');
+      signupSubmitBtn.disabled = true;
+    } else {
+      usernameTickBadge.textContent = ''; usernameHint.textContent = result.message;
+      signupSubmitBtn.disabled = false;
+    }
+  }
+  async function checkUsernameAvailability() {
+    const rawVal = signupUsernameInput.value;
+    const localResult = evaluateLocalUsername(rawVal);
+    applyUsernameBadge(localResult);
+    if (localResult.state !== 'available') return localResult;
+    const cleaned = rawVal.trim().toLowerCase();
+    clearTimeout(usernameCheckTimer);
+    return new Promise(resolve => {
+      usernameCheckTimer = setTimeout(async () => {
+        try {
+          const res = await fetch(`${API_BASE}/api/auth/check-username?username=${encodeURIComponent(cleaned)}`, { signal: AbortSignal.timeout(4000) });
+          if (res.ok) {
+            const data = await res.json();
+            if (signupUsernameInput.value.trim().toLowerCase() !== cleaned) return resolve(localResult);
+            if (data.available === false) {
+              const takenRes = { state: 'taken', message: `@${cleaned} is already taken. You cannot sign in with this username.` };
+              applyUsernameBadge(takenRes);
+              return resolve(takenRes);
+            }
+          }
+        } catch (_) {}
+        resolve(localResult);
+      }, 180);
+    });
+  }
+  signupUsernameInput.addEventListener('input', () => { showAuthError(''); checkUsernameAvailability(); });
+
+  // ----- tabs -----
+  function showTab(mode) {
+    const isLogin = mode !== 'signup';
+    showAuthError('');
+    tabs.forEach(t => {
+      const active = t.dataset.authTab === (isLogin ? 'login' : 'signup');
+      t.classList.toggle('active', active);
+      t.setAttribute('aria-selected', String(active));
+    });
+    loginForm.classList.toggle('active', isLogin);
+    signupForm.classList.toggle('active', !isLogin);
+    authEyebrow.textContent = 'VEDAA PORTAL';
+    authTitle.textContent = isLogin ? 'Welcome back' : 'Sign in to Vedaa';
+    if (!isLogin) checkUsernameAvailability();
+  }
+  tabs.forEach(tab => tab.addEventListener('click', () => showTab(tab.dataset.authTab)));
+
+  // ----- server helpers (accounts live in the backend DB; localStorage is only an offline fallback) -----
+  async function apiPost(path, body, timeoutMs = 20000) {
+    const res = await fetch(`${API_BASE}${path}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body), signal: AbortSignal.timeout(timeoutMs)
+    });
+    let data = null;
+    try { data = await res.json(); } catch (_) {}
+    return { ok: res.ok, status: res.status, data };
+  }
+  function serverUserToRecord(u) {
+    return { id: u.id, username: u.username, name: u.name, email: u.email, ...(u.mobile ? { mobile: u.mobile } : {}), synced: true, loggedInAt: Date.now() };
+  }
+  function rememberSyncedAccount(record) {
+    const accounts = getAccounts().filter(a => !(a.username && a.username.toLowerCase() === record.username.toLowerCase()));
+    accounts.unshift(record);
+    saveAccounts(accounts);
+  }
+  async function syncPendingAccounts() {
+    const accounts = getAccounts();
+    let changed = false;
+    for (const acc of accounts) {
+      if (acc.synced || acc.syncConflict || !acc.password || !acc.username || !acc.email) continue;
+      try {
+        const payload = { username: acc.username, name: acc.name, email: acc.email, mobile: acc.mobile || null, password: acc.password };
+        let r = await apiPost('/api/auth/signup', payload);
+        if (r.status === 409) {
+          r = await apiPost('/api/auth/login', { identifier: acc.username, password: acc.password });
+          if (!r.ok) { acc.syncConflict = true; changed = true; continue; }
+        }
+        if (r.ok) { acc.id = r.data.id; acc.synced = true; delete acc.password; changed = true; }
+      } catch (_) { break; }
+    }
+    if (changed) saveAccounts(accounts);
+  }
+  function setBusy(form, busy) {
+    const btn = form.querySelector('.auth-submit');
+    if (btn) btn.disabled = busy;
+  }
+
+  // ----- finish: remember the user and go back to the website -----
+  function finishLogin(accountRecord, message) {
+    const sessionUser = { ...accountRecord };
+    delete sessionUser.password;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(sessionUser));
+    showToast(message);
+    setTimeout(() => location.replace(nextUrl()), 700);
+  }
+
+  // Login: server first; falls back to this browser's local accounts only if the server is unreachable.
+  loginForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fd = new FormData(loginForm);
+    const rawId = String(fd.get('identifier') || '').trim().toLowerCase().replace(/^@/, '');
+    const password = String(fd.get('password') || '');
+    showAuthError('');
+    setBusy(loginForm, true);
+    showLoading('Signing you in…', 'Checking your details');
+    try {
+      await syncPendingAccounts();
+      const r = await apiPost('/api/auth/login', { identifier: rawId, password });
+      if (!r.ok) { showAuthError((r.data && r.data.detail) || 'Login failed. Please try again.'); return; }
+      const record = serverUserToRecord(r.data);
+      rememberSyncedAccount(record);
+      finishLogin(record, `Logged in as @${record.username}`);
+      return;
+    } catch (_) {
+      // Server unreachable → offline fallback below
+    } finally {
+      setBusy(loginForm, false);
+      hideLoading();
+    }
+    const accounts = getAccounts();
+    const matched = accounts.find(acc => {
+      const userMatch = acc.username && acc.username.trim().toLowerCase() === rawId;
+      const emailMatch = acc.email && acc.email.trim().toLowerCase() === rawId;
+      const nameMatch = acc.name && acc.name.trim().toLowerCase() === rawId;
+      return userMatch || emailMatch || nameMatch;
+    });
+    if (!matched) { showAuthError('Cannot reach the server and no local account matches. Start the backend and try again.'); return; }
+    if (!matched.password) { showAuthError('Cannot reach the server to verify this account. Start the backend and try again.'); return; }
+    if (matched.password !== password) { showAuthError('Incorrect password. Please try again.'); return; }
+    matched.loggedInAt = Date.now();
+    saveAccounts(accounts);
+    finishLogin(matched, `Logged in (offline) as ${matched.username ? '@' + matched.username : matched.name}`);
+  });
+
+  // Sign In / Sign Up: requires available username + email + password
+  signupForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fd = new FormData(signupForm);
+    const username = String(fd.get('username') || '').trim().toLowerCase();
+    const fullName = String(fd.get('name') || '').trim();
+    const email = String(fd.get('email') || '').trim();
+    const mobile = String(fd.get('mobile') || '').trim();
+    const password = String(fd.get('password') || '');
+
+    const checkResult = evaluateLocalUsername(username);
+    applyUsernameBadge(checkResult);
+    if (checkResult.state !== 'available') { showAuthError(checkResult.message); signupUsernameInput.focus(); return; }
+
+    const accounts = getAccounts();
+    if (accounts.some(acc => acc.email && acc.email.trim().toLowerCase() === email.toLowerCase())) {
+      showAuthError('This email is already registered. Please switch to Log In.');
+      return;
+    }
+
+    showAuthError('');
+    setBusy(signupForm, true);
+    showLoading('Creating your account…', 'This will only take a moment');
+    try {
+      try {
+        const r = await apiPost('/api/auth/signup', { username, name: fullName, email, mobile: mobile || null, password });
+        if (!r.ok) {
+          showAuthError((r.data && r.data.detail) || 'Could not create the account. Please try again.');
+          if (r.status === 409) applyUsernameBadge({ state: 'taken', message: `@${username} is already taken. You cannot sign in with this username.` });
+          return;
+        }
+        const record = serverUserToRecord(r.data);
+        rememberSyncedAccount(record);
+        finishLogin(record, `Signed in as @${username}`);
+        return;
+      } catch (_) {
+        // Server unreachable → create a local-only account that syncs later
+      }
+      const newAccount = { id: 'acc-' + Date.now(), username, name: fullName, email, password, synced: false, ...(mobile ? { mobile } : {}), loggedInAt: Date.now() };
+      accounts.unshift(newAccount);
+      saveAccounts(accounts);
+      finishLogin(newAccount, `Signed in as @${username} (offline — will sync when the server is available)`);
+    } finally {
+      setBusy(signupForm, false);
+      hideLoading();
+    }
+  });
+
+  // ----- start-up -----
+  function showForms() {
+    document.getElementById('signedView').classList.remove('active');
+    document.getElementById('formsArea').style.display = '';
+    showTab(startMode);
+    const first = document.querySelector('.auth-form.active input');
+    if (first) first.focus();
+  }
+  const already = getSavedUser();
+  if (already) {
+    document.getElementById('formsArea').style.display = 'none';
+    document.getElementById('signedView').classList.add('active');
+    authEyebrow.textContent = 'ALREADY SIGNED IN';
+    authTitle.textContent = `Hello, ${already.name.trim().split(/\s+/)[0]}`;
+    document.getElementById('signedText').textContent = already.username ? `You are signed in as @${already.username}.` : 'You are already signed in.';
+    document.getElementById('continueBtn').setAttribute('href', nextUrl());
+    document.getElementById('useAnotherBtn').addEventListener('click', () => {
+      localStorage.removeItem(STORAGE_KEY);
+      showForms();
+    });
+  } else {
+    showForms();
+  }
+  document.getElementById('backLink').setAttribute('href', 'index.html');
+  syncPendingAccounts();
+</script>
+</body>
+</html>

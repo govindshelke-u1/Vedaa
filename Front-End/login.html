@@ -238,6 +238,16 @@
     .auth-submit:active:not(:disabled) { transform: translateY(0) scale(.99); }
     [data-theme="dark"] .auth-submit { color: #14121D; }
     .auth-dialog { animation: authDialogReveal .38s cubic-bezier(.18,.89,.32,1.12) both; }
+    .forgot-row { text-align: right; margin: -2px 0 0; }
+    .forgot-link { background: none; border: 0; color: var(--primary); font-size: 12.5px; font-weight: 700; cursor: pointer; padding: 4px 0; }
+    .forgot-link:hover { text-decoration: underline; }
+    .forgot-view { display: none; gap: 14px; }
+    .forgot-view.active { display: grid; animation: authFormEnter .28s cubic-bezier(.2,.8,.2,1) both; }
+    .forgot-intro { margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.6; }
+    .auth-success { display: none; padding: 12px 14px; border-radius: 12px; font-size: 13px; line-height: 1.55; font-weight: 600; background: rgba(67,134,109,.13); color: var(--success); border: 1px solid rgba(67,134,109,.35); }
+    .auth-success.show { display: block; }
+    .account-secondary-btn { width: 100%; border: 1px solid var(--border); border-radius: 12px; padding: 11px 14px; background: var(--surface); color: var(--text); font-size: 13px; font-weight: 700; cursor: pointer; transition: border-color .18s, color .18s; }
+    .account-secondary-btn:hover { border-color: var(--primary); color: var(--primary); }
     .signed-view { display: none; gap: 14px; }
     .signed-view.active { display: grid; animation: authFormEnter .28s cubic-bezier(.2,.8,.2,1) both; }
     .signed-view p { margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.6; }
@@ -311,6 +321,21 @@
       <button type="button" class="account-secondary-btn" id="useAnotherBtn">Log out and use another account</button>
     </div>
 
+
+    <div class="forgot-view" id="forgotView">
+      <p class="forgot-intro">Enter your username or the e-mail address you signed up with. We will e-mail you a link to choose a new password. The link works only once and expires soon.</p>
+      <div class="auth-error" id="forgotError" role="alert"></div>
+      <div class="auth-success" id="forgotSuccess" role="status"></div>
+      <form class="auth-form active" id="forgotForm">
+        <label class="auth-field">
+          <span>Username or Email</span>
+          <input type="text" name="identifier" placeholder="e.g. govind_ai or you@example.com" required autocomplete="username" />
+        </label>
+        <button type="submit" class="auth-submit" id="forgotSubmit">Send reset link →</button>
+      </form>
+      <button type="button" class="account-secondary-btn" id="backToLoginBtn">← Back to log in</button>
+    </div>
+
     <div id="formsArea">
       <div class="auth-tabs" id="authTabsBar" role="tablist" aria-label="Authentication mode">
         <button type="button" class="auth-tab active" role="tab" aria-selected="true" data-auth-tab="login">Log In</button>
@@ -328,6 +353,7 @@
           <span>Password</span>
           <input type="password" name="password" placeholder="Enter your password" required autocomplete="current-password" />
         </label>
+        <div class="forgot-row"><button type="button" class="forgot-link" id="forgotLink">Forgot password?</button></div>
         <button type="submit" class="auth-submit">Log In →</button>
       </form>
 
@@ -381,7 +407,7 @@
   if (localStorage.getItem('prepspace-theme') === 'dark') root.setAttribute('data-theme', 'dark');
 
   const params = new URLSearchParams(location.search);
-  const startMode = params.get('mode') === 'signup' ? 'signup' : 'login';
+  const startMode = ['signup', 'forgot'].includes(params.get('mode')) ? params.get('mode') : 'login';
   // Only plain page names are allowed, so this page can never send people to another website.
   function nextUrl() {
     const n = params.get('next') || '';
@@ -651,10 +677,62 @@
     }
   });
 
+  // ----- forgot password: asks the server to e-mail a one-time reset link -----
+  const forgotView = document.getElementById('forgotView');
+  const forgotForm = document.getElementById('forgotForm');
+  const forgotError = document.getElementById('forgotError');
+  const forgotSuccess = document.getElementById('forgotSuccess');
+  function showForgot() {
+    showAuthError('');
+    forgotError.classList.remove('show'); forgotSuccess.classList.remove('show');
+    document.getElementById('formsArea').style.display = 'none';
+    forgotView.classList.add('active');
+    authEyebrow.textContent = 'VEDAA PORTAL';
+    authTitle.textContent = 'Reset your password';
+    const input = forgotForm.querySelector('input');
+    const typed = loginForm.querySelector('input[name=identifier]').value.trim();
+    if (typed && !input.value) input.value = typed;
+    input.focus();
+  }
+  function leaveForgot() {
+    forgotView.classList.remove('active');
+    document.getElementById('formsArea').style.display = '';
+    showTab('login');
+  }
+  document.getElementById('forgotLink').addEventListener('click', showForgot);
+  document.getElementById('backToLoginBtn').addEventListener('click', leaveForgot);
+  forgotForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const identifier = String(new FormData(forgotForm).get('identifier') || '').trim();
+    forgotError.classList.remove('show'); forgotSuccess.classList.remove('show');
+    if (!identifier) return;
+    const btn = document.getElementById('forgotSubmit');
+    btn.disabled = true;
+    showLoading('Sending reset link…', 'Please wait');
+    try {
+      const r = await apiPost('/api/auth/forgot-password', { identifier });
+      if (r.ok) {
+        forgotSuccess.textContent = (r.data && r.data.message) || 'If an account matches, we have sent a reset link to its e-mail address.';
+        forgotSuccess.classList.add('show');
+        forgotForm.reset();
+      } else {
+        forgotError.textContent = 'Something went wrong. Please try again in a moment.';
+        forgotError.classList.add('show');
+      }
+    } catch (_) {
+      forgotError.textContent = 'Could not reach the server. Check your connection and try again.';
+      forgotError.classList.add('show');
+    } finally {
+      btn.disabled = false;
+      hideLoading();
+    }
+  });
+
   // ----- start-up -----
   function showForms() {
     document.getElementById('signedView').classList.remove('active');
     document.getElementById('formsArea').style.display = '';
+    if (startMode === 'forgot') { showForgot(); return; }
     showTab(startMode);
     const first = document.querySelector('.auth-form.active input');
     if (first) first.focus();

@@ -1,15 +1,20 @@
 import hashlib
 import hmac
 import json
+import logging
 import os
 import re
 import secrets
+import smtplib
+import ssl
+import time
 import uuid
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
+from email.message import EmailMessage
 
 import mysql.connector
-from fastapi import Body, Depends, FastAPI, Header, HTTPException, Request
+from fastapi import Body, Depends, FastAPI, Header, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
@@ -847,3 +852,292 @@ def admin_import_explore_exams(payload: dict = Body(...), _: None = Depends(requ
         _explore_upsert(exam_id, (index + 1) * 10, True, exam)
         imported += 1
     return {"ok": True, "imported": imported, "skipped": skipped}
+
+
+# ---------------------------------------------------------------------------
+# Forgot password: one-time, short-lived reset links
+#
+#  1. POST /api/auth/forgot-password   -> always answers the same message (never reveals if an account exists)
+#  2. an e-mail with a link  <FRONTEND_URL>/reset-password.html#token=...  is sent to the account's address
+#  3. POST /api/auth/reset-password/verify -> is the link still usable? (does NOT use it up)
+#  4. POST /api/auth/reset-password    -> sets the new password and uses the link up
+#
+# Only a SHA-256 hash of each token is stored, so a leaked database cannot be used to reset anyone's password.
+# ---------------------------------------------------------------------------
+logger = logging.getLogger("prepspace")
+
+RESET_TOKEN_MINUTES = max(5, min(60, int(os.environ.get("RESET_TOKEN_MINUTES", "15"))))
+RESET_USER_COOLDOWN_SEC = 60        # at most one e-mail per account per minute
+RESET_USER_MAX_PER_HOUR = 3         # and three per hour, so nobody can flood a learner's inbox
+RESET_IP_MAX_PER_HOUR = 10          # requests per network address per hour
+RESET_MIN_RESPONSE_SEC = 1.2        # every answer takes about this long, so timing does not reveal accounts
+PASSWORD_MIN_LEN = 6
+PASSWORD_MAX_LEN = 128
+FRONTEND_URL = os.environ.get("FRONTEND_URL", "").strip().rstrip("/")   # e.g. https://your-site.vercel.app
+SMTP_HOST = os.environ.get("SMTP_HOST", "").strip()
+SMTP_PORT = int(os.environ.get("SMTP_PORT", "587"))
+SMTP_USER = os.environ.get("SMTP_USER", "").strip()
+SMTP_PASSWORD = os.environ.get("SMTP_PASSWORD", "")
+MAIL_FROM = os.environ.get("MAIL_FROM", SMTP_USER).strip()
+RESET_LOG_LINK = os.environ.get("RESET_LOG_LINK") == "1"        # development only: print the link instead of e-mailing it
+TOKEN_RE = re.compile(r"^[A-Za-z0-9_-]{20,128}$")
+INVALID_LINK_MSG = "This reset link is invalid or has expired. Please request a new one."
+
+_reset_tables_ready = False
+
+
+def ensure_reset_tables():
+    """Creates the two small tables the first time they are needed (safe to call many times)."""
+    global _reset_tables_ready
+    if _reset_tables_ready:
+        return
+    conn = get_conn()
+    cur = conn.cursor()
+    cur.execute(
+        """
+        CREATE TABLE IF NOT EXISTS password_resets (
+            id BIGINT AUTO_INCREMENT PRIMARY KEY,
+            user_id VARCHAR(64) NOT NULL,
+            token_hash CHAR(64) NOT NULL,
+            expires_at DATETIME NOT NULL,
+            used_at DATETIME NULL,
+            created_at DATETIME NOT NULL,
+            UNIQUE KEY uq_reset_token (token_hash),
+            KEY idx_reset_user (user_id, created_at)
+        )
+        """
+    )
+    cur.execute(
+        """
+        CREATE TABLE IF NOT EXISTS reset_requests (
+            id BIGINT AUTO_INCREMENT PRIMARY KEY,
+            ip VARCHAR(64) NOT NULL,
+            created_at DATETIME NOT NULL,
+            KEY idx_reset_ip (ip, created_at)
+        )
+        """
+    )
+    conn.commit()
+    cur.close()
+    conn.close()
+    _reset_tables_ready = True
+
+
+def _hash_token(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def _client_ip(request: Request) -> str:
+    forwarded = request.headers.get("x-forwarded-for", "")
+    ip = forwarded.split(",")[0].strip() if forwarded else (request.client.host if request.client else "")
+    return (ip or "unknown")[:64]
+
+
+def _send_reset_email(to_addr: str, name: str, link: str) -> bool:
+    """Sends the reset e-mail. Returns False if it could not be sent."""
+    if RESET_LOG_LINK:
+        logger.warning("DEV MODE reset link for %s: %s", to_addr, link)
+        return True
+    if not (SMTP_HOST and MAIL_FROM):
+        logger.error("Password reset e-mail not sent: SMTP_HOST / MAIL_FROM are not configured.")
+        return False
+    msg = EmailMessage()
+    msg["Subject"] = "Reset your Vedaa password"
+    msg["From"] = MAIL_FROM
+    msg["To"] = to_addr
+    first = (name or "there").strip().split(" ")[0]
+    msg.set_content(
+        f"Hi {first},\n\n"
+        f"We received a request to reset your Vedaa password. Use the link below to choose a new one:\n\n"
+        f"{link}\n\n"
+        f"The link can be used once and expires in {RESET_TOKEN_MINUTES} minutes.\n"
+        f"If you did not ask for this, you can ignore this e-mail. Your password will not change.\n"
+    )
+    msg.add_alternative(
+        f"""<div style="font-family:Arial,sans-serif;max-width:480px;margin:auto;color:#252438">
+        <h2 style="margin:0 0 12px">Reset your password</h2>
+        <p>Hi {first},</p>
+        <p>We received a request to reset your Vedaa password.</p>
+        <p style="margin:22px 0"><a href="{link}" style="background:#7567A8;color:#fff;padding:12px 22px;border-radius:10px;text-decoration:none;font-weight:bold">Choose a new password</a></p>
+        <p style="font-size:13px;color:#68677B">The link can be used once and expires in {RESET_TOKEN_MINUTES} minutes.<br>
+        If you did not ask for this, ignore this e-mail. Your password will not change.</p>
+        <p style="font-size:12px;color:#68677B;word-break:break-all">Button not working? Copy this address into your browser:<br>{link}</p>
+        </div>""",
+        subtype="html",
+    )
+    try:
+        if SMTP_PORT == 465:
+            server = smtplib.SMTP_SSL(SMTP_HOST, SMTP_PORT, timeout=10, context=ssl.create_default_context())
+        else:
+            server = smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=10)
+            server.starttls(context=ssl.create_default_context())
+        with server:
+            if SMTP_USER:
+                server.login(SMTP_USER, SMTP_PASSWORD)
+            server.send_message(msg)
+        return True
+    except Exception:
+        logger.exception("Password reset e-mail could not be sent")
+        return False
+
+
+def _issue_reset(ident: str, ip: str) -> None:
+    """Does the real work for forgot-password. Never raises to the caller; never reveals anything."""
+    if not ident or len(ident) > 160:
+        return
+    if not FRONTEND_URL and not RESET_LOG_LINK:
+        logger.error("Password reset skipped: FRONTEND_URL is not set.")
+        return
+    ensure_reset_tables()
+    now = utcnow()
+    conn = get_conn()
+    cur = conn.cursor(dictionary=True)
+    try:
+        # Housekeeping: forget old rows.
+        cur.execute("DELETE FROM password_resets WHERE expires_at < %s", (now - timedelta(days=1),))
+        cur.execute("DELETE FROM reset_requests WHERE created_at < %s", (now - timedelta(hours=2),))
+
+        # Per-network-address limit (counts every request, found account or not).
+        cur.execute("SELECT COUNT(*) AS n FROM reset_requests WHERE ip = %s AND created_at > %s", (ip, now - timedelta(hours=1)))
+        if cur.fetchone()["n"] >= RESET_IP_MAX_PER_HOUR:
+            return                                   # over the limit: do nothing, and store nothing more
+        cur.execute("INSERT INTO reset_requests (ip, created_at) VALUES (%s, %s)", (ip, now))
+        conn.commit()
+
+        cur.execute("SELECT id, name, email FROM users WHERE username = %s OR email = %s", (ident.lstrip("@"), ident))
+        user = cur.fetchone()
+        if not user:
+            return
+
+        # Per-account limits.
+        cur.execute(
+            "SELECT COUNT(*) AS n, MAX(created_at) AS last FROM password_resets WHERE user_id = %s AND created_at > %s",
+            (user["id"], now - timedelta(hours=1)),
+        )
+        stats = cur.fetchone()
+        if stats["n"] >= RESET_USER_MAX_PER_HOUR:
+            return
+        if stats["last"] and (now - stats["last"]).total_seconds() < RESET_USER_COOLDOWN_SEC:
+            return
+
+        token = secrets.token_urlsafe(32)            # 256 random bits: impossible to guess
+        token_hash = _hash_token(token)
+        # Only the newest link may work: retire any earlier ones.
+        cur.execute("UPDATE password_resets SET used_at = %s WHERE user_id = %s AND used_at IS NULL", (now, user["id"]))
+        cur.execute(
+            "INSERT INTO password_resets (user_id, token_hash, expires_at, created_at) VALUES (%s, %s, %s, %s)",
+            (user["id"], token_hash, now + timedelta(minutes=RESET_TOKEN_MINUTES), now),
+        )
+        conn.commit()
+
+        base = FRONTEND_URL or "http://localhost:5500"
+        link = f"{base}/reset-password.html#token={token}"      # '#' part is never sent to any server or log
+        if not _send_reset_email(user["email"], user["name"], link):
+            cur.execute("UPDATE password_resets SET used_at = %s WHERE token_hash = %s", (now, token_hash))
+            conn.commit()
+    finally:
+        cur.close()
+        conn.close()
+
+
+class ForgotPayload(BaseModel):
+    identifier: str
+
+
+class ResetVerifyPayload(BaseModel):
+    token: str
+
+
+class ResetPayload(BaseModel):
+    token: str
+    password: str
+
+
+@app.post("/api/auth/forgot-password")
+def forgot_password(payload: ForgotPayload, request: Request, response: Response):
+    started = time.monotonic()
+    response.headers["Cache-Control"] = "no-store"
+    try:
+        _issue_reset(payload.identifier.strip().lower(), _client_ip(request))
+    except Exception:
+        logger.exception("forgot-password failed")           # the visitor still gets the same answer
+    wait = RESET_MIN_RESPONSE_SEC - (time.monotonic() - started)
+    if wait > 0:
+        time.sleep(wait)
+    return {
+        "ok": True,
+        "message": (
+            "If an account matches, we have sent a password reset link to its e-mail address. "
+            f"The link works once and expires in {RESET_TOKEN_MINUTES} minutes."
+        ),
+    }
+
+
+@app.post("/api/auth/reset-password/verify")
+def verify_reset_token(payload: ResetVerifyPayload, response: Response):
+    """Lets the reset page check a link before showing the form. Does not use the link up."""
+    response.headers["Cache-Control"] = "no-store"
+    token = payload.token.strip()
+    if not TOKEN_RE.match(token):
+        return {"valid": False}
+    ensure_reset_tables()
+    conn = get_conn()
+    cur = conn.cursor()
+    cur.execute(
+        "SELECT 1 FROM password_resets WHERE token_hash = %s AND used_at IS NULL AND expires_at > %s",
+        (_hash_token(token), utcnow()),
+    )
+    valid = cur.fetchone() is not None
+    cur.close()
+    conn.close()
+    return {"valid": valid}
+
+
+@app.post("/api/auth/reset-password")
+def reset_password(payload: ResetPayload, response: Response):
+    response.headers["Cache-Control"] = "no-store"
+    token = payload.token.strip()
+    if not TOKEN_RE.match(token):
+        raise HTTPException(status_code=400, detail=INVALID_LINK_MSG)
+    if len(payload.password) < PASSWORD_MIN_LEN:
+        raise HTTPException(status_code=400, detail=f"Password must be at least {PASSWORD_MIN_LEN} characters.")
+    if len(payload.password) > PASSWORD_MAX_LEN:
+        raise HTTPException(status_code=400, detail=f"Password must be at most {PASSWORD_MAX_LEN} characters.")
+
+    ensure_reset_tables()
+    token_hash = _hash_token(token)
+    now = utcnow()
+    conn = get_conn()
+    cur = conn.cursor(dictionary=True)
+    try:
+        # Step 1: use the link up. This single UPDATE succeeds for exactly one caller, even if two arrive at once.
+        cur.execute(
+            "UPDATE password_resets SET used_at = %s WHERE token_hash = %s AND used_at IS NULL AND expires_at > %s",
+            (now, token_hash, now),
+        )
+        if cur.rowcount != 1:
+            conn.rollback()
+            raise HTTPException(status_code=400, detail=INVALID_LINK_MSG)
+
+        cur.execute("SELECT user_id FROM password_resets WHERE token_hash = %s", (token_hash,))
+        row = cur.fetchone()
+
+        # Step 2: save the new password (stored with the same salted PBKDF2 hash as sign-up).
+        cur.execute("UPDATE users SET password_hash = %s WHERE id = %s", (hash_password(payload.password), row["user_id"]))
+        if cur.rowcount != 1:
+            conn.rollback()
+            raise HTTPException(status_code=400, detail=INVALID_LINK_MSG)
+
+        # Step 3: any other link for this account stops working too.
+        cur.execute("UPDATE password_resets SET used_at = %s WHERE user_id = %s AND used_at IS NULL", (now, row["user_id"]))
+        conn.commit()
+    except HTTPException:
+        raise
+    except mysql.connector.Error:
+        conn.rollback()
+        logger.exception("reset-password database error")
+        raise HTTPException(status_code=400, detail=INVALID_LINK_MSG)
+    finally:
+        cur.close()
+        conn.close()
+    return {"ok": True}

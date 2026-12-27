@@ -277,7 +277,11 @@
       .stat-foot { font-size: 9px; line-height: 1.4; }
     }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; } }
-  </style>
+  
+    .site-legal { margin: 30px 0 6px; padding-top: 14px; border-top: 1px solid var(--border); text-align: center; font-size: 12px; color: var(--muted); }
+    .site-legal a { color: inherit; font-weight: 650; margin: 0 8px; text-decoration: none; }
+    .site-legal a:hover { color: var(--primary); }
+</style>
 </head>
 <body>
 <div class="app">
@@ -456,7 +460,11 @@
 
       <div class="papers-grid" id="papersGrid"></div>
     </div>
-  </main>
+  
+  <footer class="site-legal">
+    <a data-public href="pricing.html">Pricing</a><a data-public href="terms.html">Terms</a><a data-public href="privacy.html">Privacy</a><a data-public href="refund-policy.html">Refund policy</a><a data-public href="contact.html">Contact</a>
+  </footer>
+</main>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 

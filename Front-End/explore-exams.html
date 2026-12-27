@@ -525,6 +525,10 @@
     .spinner { width: 34px; height: 34px; border-radius: 50%; border: 4px solid var(--primary-soft); border-top-color: var(--primary); animation: spin .8s linear infinite; }
     @keyframes spin { to { transform: rotate(360deg); } }
     .grid-loading { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 44px 0; color: var(--muted); font-size: 13px; }
+
+    .site-legal { margin: 30px 0 6px; padding-top: 14px; border-top: 1px solid var(--border); text-align: center; font-size: 12px; color: var(--muted); }
+    .site-legal a { color: inherit; font-weight: 650; margin: 0 8px; text-decoration: none; }
+    .site-legal a:hover { color: var(--primary); }
 </style>
 </head>
 <body>
@@ -679,7 +683,11 @@
     </div>
 
     <section class="exams-grid" id="examsGrid" aria-label="Upcoming exams list"></section>
-  </main>
+  
+  <footer class="site-legal">
+    <a data-public href="pricing.html">Pricing</a><a data-public href="terms.html">Terms</a><a data-public href="privacy.html">Privacy</a><a data-public href="refund-policy.html">Refund policy</a><a data-public href="contact.html">Contact</a>
+  </footer>
+</main>
 </div>
 
 <!-- Exam Information Overlay -->

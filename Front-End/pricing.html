@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Pricing | Vedaa</title>
+<meta name="description" content="Pricing for the Vedaa exam preparation platform." />
+<link rel="stylesheet" href="legal.css" />
+<script src="legal.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <a href="index.html" aria-label="Vedaa home"><svg class="brand-logo vedaa-logo-svg" viewBox="0 0 560 205" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Vedaa">
+        <defs>
+          <linearGradient id="sbVLeftGrad" x1="25" y1="55" x2="112" y2="148" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#1a0d5c" />
+            <stop offset="100%" stop-color="#2c168f" />
+          </linearGradient>
+          <linearGradient id="sbVRightGrad" x1="112" y1="148" x2="195" y2="55" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#2c168f" />
+            <stop offset="55%" stop-color="#5331d6" />
+            <stop offset="100%" stop-color="#7c52ff" />
+          </linearGradient>
+          <linearGradient id="sbGoldArrowGrad" x1="72" y1="138" x2="148" y2="75" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#f59e0b" />
+            <stop offset="100%" stop-color="#ffc107" />
+          </linearGradient>
+        </defs>
+        <path class="indigo-part" d="M112 184C92 167 66 158 34 164L42 149C71 144 95 153 112 172Z" />
+        <path class="indigo-part" d="M112 184C132 167 158 158 190 164L182 149C153 144 129 153 112 172Z" />
+        <path fill="#6c42f5" d="M112 167C94 150 71 141 44 145L51 132C75 129 97 137 112 155Z" />
+        <path fill="#6c42f5" d="M112 167C130 150 153 141 180 145L173 132C149 129 127 137 112 155Z" />
+        <path fill="url(#sbVLeftGrad)" d="M28 56C46 54 63 59 73 72L112 126V152L76 116C56 96 42 74 28 56Z" />
+        <path fill="url(#sbVRightGrad)" d="M196 56C178 54 161 59 151 72L112 126V152L148 116C168 96 182 74 196 56Z" />
+        <g class="brand-arrow">
+          <path d="M71 132C94 128 116 114 134 91" stroke="url(#sbGoldArrowGrad)" stroke-width="11" stroke-linecap="round" fill="none" />
+          <polygon fill="#ffb000" points="120,82 148,73 146,102 135,91" />
+        </g>
+        <g class="brand-cap">
+          <path class="indigo-part" d="M88 53V68L112 80L136 68V53L112 65L88 53Z" />
+          <polygon class="cap-top-part" points="112,24 155,41 112,58 69,41" />
+          <g class="brand-tassel">
+            <line x1="150" y1="43" x2="150" y2="61" stroke="#ffb000" stroke-width="3" stroke-linecap="round" />
+            <circle cx="150" cy="62" r="2.8" fill="#f59e0b" />
+            <path d="M147.2 64L152.8 64L154 71.5C151.3 72.5 148.7 72.5 146 71.5L147.2 64Z" fill="#ffb000" />
+          </g>
+        </g>
+        <text x="206" y="138" font-family="Inter, sans-serif" font-size="94" font-weight="800" letter-spacing="-3.5" class="vedaa-brand-wordmark">Vedaa</text>
+      </svg></a>
+  <nav><a href="pricing.html" class=on>Pricing</a><a href="terms.html">Terms</a><a href="privacy.html">Privacy</a><a href="refund-policy.html">Refunds</a><a href="contact.html">Contact</a><a href="index.html">Back to website</a><button class="theme-btn" id="themeBtn" type="button" aria-label="Toggle dark mode">&#9790;</button></nav>
+</header>
+<main class="wrap">
+  <div class="draft" id="draftBanner" role="alert"></div>
+  <article class="card">
+    <h1>Pricing</h1>
+    <p class="meta">Simple, one-time plans. No hidden charges. <span data-v="TAX_NOTE">Prices are in Indian Rupees (INR) and include all applicable taxes.</span></p>
+    <div class="plans">
+  <div class="plan"><h3>Free</h3><div class="price">&#8377;0</div><small style="color:var(--muted)">Always free</small>
+    <ul><li>Explore Exams: full access</li><li>Free mock tests (marked "Free")</li><li>Basic results after each test</li></ul>
+    <a class="btn" href="index.html">Start for free</a></div>
+  <div class="plan hl"><h3>Premium &middot; 30 days</h3><div class="price">&#8377;<span data-v="PRICE_1M">{{PRICE_1M}}</span></div><small style="color:var(--muted)">One-time, no auto-renewal</small>
+    <ul><li>All Premium mock tests</li><li>Analytics</li><li>Study Planner</li></ul>
+    <a class="btn" href="#" aria-disabled="true" onclick="return false">Coming soon</a></div>
+  <div class="plan hl"><h3>Premium &middot; 90 days</h3><div class="price">&#8377;<span data-v="PRICE_3M">{{PRICE_3M}}</span></div><small style="color:var(--muted)">One-time, no auto-renewal</small>
+    <ul><li>Everything in Premium 30 days</li><li>Best for a full exam cycle</li></ul>
+    <a class="btn" href="#" aria-disabled="true" onclick="return false">Coming soon</a></div>
+  <div class="plan hl"><h3>Premium &middot; 180 days</h3><div class="price">&#8377;<span data-v="PRICE_6M">{{PRICE_6M}}</span></div><small style="color:var(--muted)">One-time, no auto-renewal</small>
+    <ul><li>Everything in Premium 30 days</li><li>Longest access, best value</li></ul>
+    <a class="btn" href="#" aria-disabled="true" onclick="return false">Coming soon</a></div>
+</div>
+    <h2 id="what">What you get</h2><table><tr><th>Feature</th><th>Free</th><th>Premium</th></tr>
+<tr><td>Explore Exams (details and syllabus)</td><td>Yes</td><td>Yes</td></tr>
+<tr><td>Free mock tests</td><td>Yes</td><td>Yes</td></tr>
+<tr><td>Premium mock tests</td><td>No</td><td>Yes</td></tr>
+<tr><td>Analytics</td><td>No</td><td>Yes</td></tr>
+<tr><td>Study Planner</td><td>No</td><td>Yes</td></tr></table>
+<p>Other parts of the site (such as Practice and Previous Papers) may be free or paid. The label on each item shows which.</p><h2 id="terms">How buying works</h2><ul><li><span data-v="TAX_NOTE">Prices are in Indian Rupees (INR) and include all applicable taxes.</span></li><li>Plans are paid once for a fixed number of days and do not renew automatically.</li><li>Payments are made on the secure PhonePe page (UPI, cards and net banking). We never see your card or UPI details.</li><li>Access starts when your payment is confirmed. If something goes wrong, see our <a href="refund-policy.html">Refund and Cancellation Policy</a>.</li><li>Prices and plans may change. A change does not affect a plan you have already paid for.</li></ul>
+  </article>
+</main>
+<footer class="footer">
+  <div><a href="pricing.html">Pricing</a><a href="terms.html">Terms</a><a href="privacy.html">Privacy</a><a href="refund-policy.html">Refunds</a><a href="contact.html">Contact</a></div>
+  <p>&copy; <span id="yr"></span> <span data-v="BUSINESS_NAME">{{BUSINESS_NAME}}</span> &middot; <span data-v="BRAND_NAME">Vedaa</span></p>
+</footer>
+</body>
+</html>

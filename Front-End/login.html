@@ -248,6 +248,10 @@
     .auth-success.show { display: block; }
     .account-secondary-btn { width: 100%; border: 1px solid var(--border); border-radius: 12px; padding: 11px 14px; background: var(--surface); color: var(--text); font-size: 13px; font-weight: 700; cursor: pointer; transition: border-color .18s, color .18s; }
     .account-secondary-btn:hover { border-color: var(--primary); color: var(--primary); }
+    .auth-consent { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.55; text-align: center; }
+    .auth-consent a, .legal-links a { color: var(--primary); font-weight: 700; }
+    .legal-links { font-size: 12px; color: var(--muted); display: flex; gap: 6px 14px; flex-wrap: wrap; justify-content: center; }
+    .legal-links a { color: var(--muted); } .legal-links a:hover { color: var(--primary); }
     .signed-view { display: none; gap: 14px; }
     .signed-view.active { display: grid; animation: authFormEnter .28s cubic-bezier(.2,.8,.2,1) both; }
     .signed-view p { margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.6; }
@@ -382,12 +386,14 @@
           <span>Password</span>
           <input type="password" name="password" placeholder="Create a password (min. 6 chars)" minlength="6" required autocomplete="new-password" />
         </label>
+        <p class="auth-consent">By signing up, you agree to our <a href="terms.html" target="_blank" rel="noopener">Terms</a> and <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</p>
         <button type="submit" class="auth-submit" id="signupSubmitBtn">Sign In &amp; Continue →</button>
       </form>
     </div>
   </div>
 
   <a class="back-link" href="index.html" id="backLink">← Back to website</a>
+  <div class="legal-links"><a href="pricing.html">Pricing</a><a href="terms.html">Terms</a><a href="privacy.html">Privacy</a><a href="refund-policy.html">Refund policy</a><a href="contact.html">Contact</a></div>
 </div>
 
 <div class="loading-overlay" id="loadingOverlay" role="status" aria-live="polite">

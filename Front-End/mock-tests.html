@@ -785,7 +785,7 @@
       <article class="mock-card">
         <div class="mock-top">
           <span class="mock-tag">${m.sub_category || m.exam_category || 'RRB'} · ${m.test_type}</span>
-          <span class="mock-score">+${Number(m.positive_mark || 1)} / -${Number(m.negative_mark || 0.25)}</span>
+          <span class="mock-score">+${Number(m.positive_mark || 1)} / -${Number(m.negative_mark ?? 0.25)}</span>
         </div>
         <div>
           <h3 class="mock-title">${m.title}</h3>

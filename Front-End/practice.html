@@ -238,6 +238,13 @@
       border: 0; border-radius: 11px; padding: 10px 14px; background: var(--primary-soft); color: var(--primary);
       font-size: 12px; font-weight: 750; cursor: pointer;
     }
+    .exam-row { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 14px; }
+    .topic-group { font-size: 10px; font-weight: 750; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); margin: 6px 0 0; }
+    .empty-note { color: var(--muted); font-size: 12px; line-height: 1.6; margin: 4px 0; }
+    .passage-box { display: none; max-height: 260px; overflow: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 13px; padding: 12px 14px; margin-bottom: 14px; font-size: 13px; line-height: 1.6; }
+    .passage-box.active { display: block; }
+    .btn-soft:disabled { opacity: .5; cursor: default; }
+    [hidden] { display: none !important; }
     .solution-box {
       margin-top: 16px; padding: 14px 16px; border-radius: 14px;
       background: var(--surface); border: 1px solid var(--border); display: none;
@@ -410,9 +417,9 @@
 
     <section class="welcome">
       <div>
-        <div class="eyebrow">RRB CLERK PRELIMS · TOPIC DRILLS</div>
+        <div class="eyebrow">TOPIC DRILLS BY EXAM</div>
         <h1>Topic Practice <span aria-hidden="true">✎</span></h1>
-        <p>Sharpen speed and accuracy on high-weightage Reasoning and Numerical Ability topics.</p>
+        <p>Pick your exam, then sharpen speed and accuracy one topic at a time.</p>
       </div>
       <div class="date-pill" id="sessionScorePill">Session Score: 0 / 0</div>
     </section>
@@ -426,7 +433,7 @@
       <article class="stat-card">
         <div class="stat-top"><span class="stat-label">Correct answers</span><span class="stat-icon">✓</span></div>
         <div class="stat-value" id="correctStat">0</div>
-        <div class="stat-foot">Prelims rule: +1 per right answer</div>
+        <div class="stat-foot">Across the sets you try</div>
       </article>
       <article class="stat-card">
         <div class="stat-top"><span class="stat-label">Drill accuracy</span><span class="stat-icon">◎</span></div>
@@ -440,20 +447,26 @@
       </article>
     </section>
 
+    <div class="exam-row" id="examFilters" aria-label="Exam">
+      <button type="button" class="filter-pill active" data-exam="All">All Exams</button>
+      <button type="button" class="filter-pill" data-exam="RRB">RRB</button>
+      <button type="button" class="filter-pill" data-exam="SBI">SBI</button>
+      <button type="button" class="filter-pill" data-exam="Insurance">Insurance</button>
+      <button type="button" class="filter-pill" data-exam="IBPS">IBPS</button>
+      <button type="button" class="filter-pill" data-exam="RBI">RBI</button>
+    </div>
+    <div class="exam-row" id="subFilters" hidden></div>
+
     <div class="practice-layout">
       <section class="panel">
         <div class="panel-head">
           <div>
-            <h2 class="panel-title">Select Topic</h2>
-            <div class="panel-subtitle">Choose a Prelims subject &amp; drill</div>
+            <h2 class="panel-title">Select Practice Set</h2>
+            <div class="panel-subtitle">Grouped by topic</div>
           </div>
         </div>
 
-        <div class="filter-pills" id="subjectFilterBar">
-          <button class="filter-pill active" data-subject="All">All</button>
-          <button class="filter-pill" data-subject="Reasoning Ability">Reasoning</button>
-          <button class="filter-pill" data-subject="Numerical Ability">Numerical</button>
-        </div>
+        <div class="filter-pills" id="subjectFilterBar"></div>
 
         <div class="topic-cards" id="topicCardsList"></div>
       </section>
@@ -461,13 +474,14 @@
       <section class="panel" id="drillPanel">
         <div class="drill-meta-row">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <span class="badge-soft" id="activeTopicBadge">Reasoning Ability · Inequality</span>
-            <span class="q-counter" id="questionCounter">Question 1 of 2</span>
+            <span class="badge-soft" id="activeTopicBadge">Practice</span>
+            <span class="q-counter" id="questionCounter"></span>
           </div>
-          <button type="button" class="btn-soft" id="resetDrillBtn">Reset Topic</button>
+          <button type="button" class="btn-soft" id="resetDrillBtn">Reset Set</button>
         </div>
 
-        <p class="question-prompt" id="questionPrompt">Loading question...</p>
+        <div class="passage-box" id="passageBox"></div>
+        <p class="question-prompt" id="questionPrompt">Loading…</p>
         <div class="options-grid" id="optionsGrid"></div>
 
         <div class="drill-actions">
@@ -539,267 +553,270 @@
   );
 
   // =========================================
-  // RRB CLERK PRACTICE DRILLS ENGINE
+  // PRACTICE SETS (loaded from the database)
+  // Add sets with SQL: see Back-End/sql/database/practice_sets.sql
   // =========================================
-  const practiceTopics = [
-    {
-      id: 'inequality',
-      subject: 'Reasoning Ability',
-      title: 'Coded & Direct Inequality',
-      level: 'Speed · Prelims',
-      questions: [
-        {
-          prompt: 'Statements: P ≥ Q > R = S; T < R ≤ U. Which conclusion definitely follows?',
-          options: ['Q > T', 'P = S', 'U < Q', 'T ≥ P', 'None follows'],
-          correctIndex: 0,
-          explanation: 'From Q > R and R > T (since T < R), we get Q > T directly.'
-        },
-        {
-          prompt: 'Statements: A > B ≥ C = D; E < C. Which conclusion is definitely true?',
-          options: ['A ≤ E', 'B > E', 'D < E', 'C = A', 'Either A or D'],
-          correctIndex: 1,
-          explanation: 'B ≥ C = D > E, so B is strictly greater than E.'
-        }
-      ]
-    },
-    {
-      id: 'syllogism',
-      subject: 'Reasoning Ability',
-      title: 'Syllogism & "Only a Few"',
-      level: 'Core · Prelims',
-      questions: [
-        {
-          prompt: 'Statements: Only a few pens are pencils. No pencil is an eraser. Conclusion I: Some pens are not erasers. Conclusion II: All pens can be erasers.',
-          options: [
-            'Only Conclusion I follows',
-            'Only Conclusion II follows',
-            'Both I and II follow',
-            'Neither I nor II follows',
-            'Either I or II follows'
-          ],
-          correctIndex: 0,
-          explanation: 'The part of pens that are pencils cannot be erasers (No pencil is eraser), so "Some pens are not erasers" is true.'
-        },
-        {
-          prompt: 'Statements: All books are notes. Some notes are pages. Conclusion: Some books are pages.',
-          options: [
-            'Definitely follows',
-            'Does not definitely follow',
-            'Only when all notes are books',
-            'Both true and false',
-            'None of these'
-          ],
-          correctIndex: 1,
-          explanation: 'Notes overlap with pages, not necessarily with books in a definite diagram.'
-        }
-      ]
-    },
-    {
-      id: 'simplification',
-      subject: 'Numerical Ability',
-      title: 'Simplification & Approximation',
-      level: 'Speed · Prelims',
-      questions: [
-        {
-          prompt: 'Approximate value: 25% of 480 + 18 × 15 - 64 = ?',
-          options: ['310', '326', '340', '296', '354'],
-          correctIndex: 1,
-          explanation: '25% of 480 = 120; 18 × 15 = 270; 120 + 270 - 64 = 326.'
-        },
-        {
-          prompt: 'Find ?: (14² + 6³) ÷ 2 = ?',
-          options: ['196', '206', '212', '224', '188'],
-          correctIndex: 1,
-          explanation: '14² = 196 and 6³ = 216. Sum = 412; 412 ÷ 2 = 206.'
-        }
-      ]
-    },
-    {
-      id: 'number-series',
-      subject: 'Numerical Ability',
-      title: 'Missing & Wrong Number Series',
-      level: 'Pattern · Prelims',
-      questions: [
-        {
-          prompt: 'Find the missing term in the series: 7, 15, 31, 63, ?',
-          options: ['115', '121', '127', '131', '125'],
-          correctIndex: 2,
-          explanation: 'Each term is (previous × 2 + 1): 63 × 2 + 1 = 127.'
-        },
-        {
-          prompt: 'Find the missing term: 120, 110, 95, 75, ?',
-          options: ['55', '50', '45', '60', '52'],
-          correctIndex: 1,
-          explanation: 'Differences are -10, -15, -20, so next difference is -25: 75 - 25 = 50.'
-        }
-      ]
-    }
-  ];
+  const API_BASE = 'https://vedaa-six.vercel.app';
 
+  // Keep in step with subCategories in mock-tests.html (names must match sub_category in the database)
+  const subCategories = {
+    RBI: ['RBI Grade B'],
+    Insurance: ['UIIC Assistant', 'LIC AAO', 'LIC ADO', 'NIACL AO', 'NIACL Assistant', 'IRDAI Assistant Manager', 'UIIC AO & OICL AO']
+  };
+
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const KEYS = ['A', 'B', 'C', 'D', 'E'];
+
+  let allSets = [];
+  let listState = 'loading';        // loading | ready | error
+  let activeExam = 'All';
+  let activeSub = 'All';
   let subjectFilter = 'All';
-  let currentTopicId = practiceTopics[0].id;
+  let currentSet = null;            // { id, title, questions }
   let currentQIndex = 0;
   let selectedOption = null;
-  let checkedQuestions = {}; // key: `${topicId}:${qIdx}` -> { chosen, isCorrect }
+  let checked = {};                 // questionId -> { chosen, isCorrect }
+  const setCache = {};
+  let openRequest = 0;
   let secondsElapsed = 0;
 
-  setInterval(() => {
-    secondsElapsed += 1;
+  function showTime() {
     const mins = String(Math.floor(secondsElapsed / 60)).padStart(2, '0');
     const secs = String(secondsElapsed % 60).padStart(2, '0');
-    document.getElementById('timerStat').textContent = `${mins}:${secs}`;
+    $('timerStat').textContent = `${mins}:${secs}`;
+  }
+  setInterval(() => {
+    if (!currentSet) return;
+    secondsElapsed += 1;
+    showTime();
   }, 1000);
 
-  function getCurrentTopic() {
-    return practiceTopics.find(t => t.id === currentTopicId) || practiceTopics[0];
+  async function getJson(path) {
+    const res = await fetch(`${API_BASE}${path}`, { signal: AbortSignal.timeout(20000) });
+    if (!res.ok) throw new Error('Request failed');
+    return res.json();
+  }
+
+  function examSets() {
+    return allSets.filter(s =>
+      (activeExam === 'All' || (s.exam_category || 'RRB') === activeExam) &&
+      (activeSub === 'All' || s.sub_category === activeSub));
+  }
+  function visibleSets() {
+    return examSets().filter(s => subjectFilter === 'All' || s.section === subjectFilter);
   }
 
   function updateStats() {
-    const entries = Object.values(checkedQuestions);
+    const entries = Object.values(checked);
     const attempted = entries.length;
     const correct = entries.filter(e => e.isCorrect).length;
     const acc = attempted ? Math.round((correct / attempted) * 100) : 0;
-
-    document.getElementById('attemptedStat').textContent = String(attempted);
-    document.getElementById('correctStat').textContent = String(correct);
-    document.getElementById('accuracyStat').innerHTML = `${acc}<span style="font-size:16px">%</span>`;
-    document.getElementById('sessionScorePill').textContent = `Session Score: ${correct} / ${attempted}`;
+    $('attemptedStat').textContent = String(attempted);
+    $('correctStat').textContent = String(correct);
+    $('accuracyStat').innerHTML = `${acc}<span style="font-size:16px">%</span>`;
+    $('sessionScorePill').textContent = `Session Score: ${correct} / ${attempted}`;
   }
 
-  function renderTopicList() {
-    const list = document.getElementById('topicCardsList');
-    const filtered = practiceTopics.filter(t => subjectFilter === 'All' || t.subject === subjectFilter);
-    list.innerHTML = filtered.map(topic => `
-      <button type="button" class="topic-btn ${topic.id === currentTopicId ? 'active' : ''}" data-topic-id="${topic.id}">
+  function renderSubFilters() {
+    const row = $('subFilters');
+    const subs = subCategories[activeExam];
+    row.hidden = !subs;
+    row.innerHTML = subs ? ['All', ...subs].map(name => `
+      <button type="button" class="filter-pill ${name === activeSub ? 'active' : ''}" data-sub="${esc(name)}">${esc(name === 'All' ? 'All ' + activeExam : name)}</button>`).join('') : '';
+  }
+
+  function renderSubjectFilters() {
+    const subjects = [...new Set(examSets().map(s => s.section))];
+    $('subjectFilterBar').innerHTML = subjects.length ? ['All', ...subjects].map(name => `
+      <button type="button" class="filter-pill ${name === subjectFilter ? 'active' : ''}" data-subject="${esc(name)}">${esc(name)}</button>`).join('') : '';
+  }
+
+  function renderSetList() {
+    const list = $('topicCardsList');
+    if (listState === 'loading') { list.innerHTML = '<p class="empty-note">Loading practice sets… the first load can take a few seconds.</p>'; return; }
+    if (listState === 'error') { list.innerHTML = '<p class="empty-note">Couldn’t reach the server.</p><button type="button" class="btn-soft" data-retry>Try again</button>'; return; }
+    const sets = visibleSets();
+    if (!sets.length) {
+      const name = activeSub !== 'All' ? activeSub : activeExam !== 'All' ? activeExam : '';
+      list.innerHTML = `<p class="empty-note">No ${esc(name)} practice sets added yet. Coming soon.</p>`;
+      return;
+    }
+    const groups = new Map();
+    sets.forEach(s => {
+      const key = `${s.section} · ${s.topic}`;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(s);
+    });
+    list.innerHTML = [...groups].map(([name, items]) => `<h3 class="topic-group">${esc(name)}</h3>` + items.map(s => `
+      <button type="button" class="topic-btn ${currentSet && s.id === currentSet.id ? 'active' : ''}" data-set-id="${esc(s.id)}">
         <div>
-          <strong>${topic.title}</strong>
-          <span>${topic.subject} · ${topic.questions.length} Qs</span>
+          <strong>${esc(s.title)}</strong>
+          <span>${Number(s.question_count)} Qs</span>
         </div>
-        <span class="topic-pill">${topic.level}</span>
-      </button>
-    `).join('');
+        <span class="topic-pill">${esc(s.sub_category || s.exam_category || 'RRB')}</span>
+      </button>`).join('')).join('');
+  }
+
+  function renderPlaceholder(message) {
+    currentSet = null;
+    secondsElapsed = 0;
+    showTime();
+    $('activeTopicBadge').textContent = 'Practice';
+    $('questionCounter').textContent = '';
+    $('passageBox').classList.remove('active');
+    $('questionPrompt').textContent = message;
+    $('optionsGrid').innerHTML = '';
+    $('solutionBox').classList.remove('show');
+    ['prevQBtn', 'nextQBtn', 'checkAnswerBtn', 'resetDrillBtn'].forEach(id => { $(id).disabled = true; });
   }
 
   function renderQuestion() {
-    const topic = getCurrentTopic();
-    const q = topic.questions[currentQIndex];
-    const key = `${topic.id}:${currentQIndex}`;
-    const prevResult = checkedQuestions[key];
-    const keys = ['A', 'B', 'C', 'D', 'E'];
+    if (!currentSet) return;
+    const q = currentSet.questions[currentQIndex];
+    const result = checked[q.id];
+    selectedOption = result ? result.chosen : null;
 
-    selectedOption = prevResult ? prevResult.chosen : null;
+    $('activeTopicBadge').textContent = `${q.section} · ${currentSet.title}`;
+    $('questionCounter').textContent = `Question ${currentQIndex + 1} of ${currentSet.questions.length}`;
+    $('passageBox').innerHTML = q.passage_html || '';
+    $('passageBox').classList.toggle('active', !!q.passage_html);
+    $('questionPrompt').textContent = q.prompt;
 
-    document.getElementById('activeTopicBadge').textContent = `${topic.subject} · ${topic.title}`;
-    document.getElementById('questionCounter').textContent = `Question ${currentQIndex + 1} of ${topic.questions.length}`;
-    document.getElementById('questionPrompt').textContent = q.prompt;
-
-    const optionsGrid = document.getElementById('optionsGrid');
-    optionsGrid.innerHTML = q.options.map((opt, idx) => {
+    // Options and passages are rendered as HTML, the same way mock tests do it.
+    $('optionsGrid').innerHTML = q.options.map((opt, idx) => {
+      if (String(opt || '').trim() === '') return '';
       let cls = 'option-btn';
-      if (prevResult) {
-        if (idx === q.correctIndex) cls += ' correct';
-        else if (idx === prevResult.chosen && !prevResult.isCorrect) cls += ' wrong';
-      } else if (idx === selectedOption) {
-        cls += ' selected';
+      if (result) {
+        if (idx === q.correct_index) cls += ' correct';
+        else if (idx === result.chosen) cls += ' wrong';
       }
-      return `
-        <button type="button" class="${cls}" data-opt-idx="${idx}" ${prevResult ? 'disabled' : ''}>
-          <span class="opt-key">${keys[idx]}</span>
-          <span>${opt}</span>
-        </button>
-      `;
+      return `<button type="button" class="${cls}" data-opt-idx="${idx}" ${result ? 'disabled' : ''}>
+          <span class="opt-key">${KEYS[idx]}</span><span>${opt}</span>
+        </button>`;
     }).join('');
 
-    const solBox = document.getElementById('solutionBox');
-    if (prevResult) {
-      solBox.classList.add('show');
-      document.getElementById('solutionHeading').textContent = prevResult.isCorrect
+    $('solutionBox').classList.toggle('show', !!result);
+    if (result) {
+      $('solutionHeading').textContent = result.isCorrect
         ? 'Correct! Shortcut & Explanation'
-        : `Incorrect — Answer: ${keys[q.correctIndex]}. ${q.options[q.correctIndex]}`;
-      document.getElementById('solutionText').textContent = q.explanation;
-    } else {
-      solBox.classList.remove('show');
+        : `Incorrect — the answer is ${KEYS[q.correct_index]}`;
+      $('solutionText').textContent = q.explanation;
     }
 
-    document.getElementById('prevQBtn').disabled = currentQIndex === 0;
-    document.getElementById('nextQBtn').disabled = currentQIndex === topic.questions.length - 1;
+    $('prevQBtn').disabled = currentQIndex === 0;
+    $('nextQBtn').disabled = currentQIndex === currentSet.questions.length - 1;
+    $('checkAnswerBtn').disabled = false;
+    $('resetDrillBtn').disabled = false;
     updateStats();
   }
 
-  document.getElementById('subjectFilterBar').addEventListener('click', (e) => {
+  async function openSet(id) {
+    const meta = allSets.find(s => s.id === id);
+    if (!meta) return;
+    const request = ++openRequest;
+    renderPlaceholder('Loading questions…');
+    try {
+      if (!setCache[id]) setCache[id] = (await getJson(`/api/practice-sets/${encodeURIComponent(id)}`)).questions;
+    } catch (_) {
+      if (request === openRequest) renderPlaceholder('Couldn’t load this set. Select it again to retry.');
+      return;
+    }
+    if (request !== openRequest) return;   // the user picked something else meanwhile
+    currentSet = { id, title: meta.title, questions: setCache[id] };
+    currentQIndex = 0;
+    renderSetList();
+    renderQuestion();
+  }
+
+  // Redraw the list after a filter change and open its first set if the open one is now hidden.
+  function refresh() {
+    renderSubFilters();
+    renderSubjectFilters();
+    const sets = visibleSets();
+    if (currentSet && sets.some(s => s.id === currentSet.id)) { openRequest++; renderSetList(); renderQuestion(); return; }
+    openRequest++;
+    renderPlaceholder(listState === 'ready' ? (sets.length ? 'Select a practice set.' : 'Nothing to practise here yet.') : 'Loading…');
+    renderSetList();
+    if (sets.length) openSet(sets[0].id);
+  }
+
+  async function loadSets() {
+    listState = 'loading';
+    refresh();
+    try {
+      allSets = await getJson('/api/practice-sets');
+      listState = 'ready';
+    } catch (_) {
+      listState = 'error';
+    }
+    refresh();
+  }
+
+  $('examFilters').addEventListener('click', e => {
+    const pill = e.target.closest('.filter-pill');
+    if (!pill) return;
+    activeExam = pill.dataset.exam;
+    activeSub = 'All';
+    subjectFilter = 'All';
+    document.querySelectorAll('#examFilters .filter-pill').forEach(b => b.classList.toggle('active', b === pill));
+    refresh();
+  });
+  $('subFilters').addEventListener('click', e => {
+    const pill = e.target.closest('.filter-pill');
+    if (!pill) return;
+    activeSub = pill.dataset.sub;
+    subjectFilter = 'All';
+    refresh();
+  });
+  $('subjectFilterBar').addEventListener('click', e => {
     const pill = e.target.closest('.filter-pill');
     if (!pill) return;
     subjectFilter = pill.dataset.subject;
-    document.querySelectorAll('#subjectFilterBar .filter-pill').forEach(b => b.classList.toggle('active', b === pill));
-    renderTopicList();
+    refresh();
   });
-
-  document.getElementById('topicCardsList').addEventListener('click', (e) => {
-    const btn = e.target.closest('.topic-btn');
+  $('topicCardsList').addEventListener('click', e => {
+    if (e.target.closest('[data-retry]')) { loadSets(); return; }
+    const btn = e.target.closest('[data-set-id]');
     if (!btn) return;
-    currentTopicId = btn.dataset.topicId;
+    secondsElapsed = 0;
+    openSet(btn.dataset.setId);
+  });
+  $('optionsGrid').addEventListener('click', e => {
+    const btn = e.target.closest('.option-btn');
+    if (!btn || btn.disabled) return;
+    selectedOption = Number(btn.dataset.optIdx);
+    document.querySelectorAll('#optionsGrid .option-btn').forEach(b => b.classList.toggle('selected', b === btn));
+  });
+  $('checkAnswerBtn').addEventListener('click', () => {
+    if (!currentSet) return;
+    const q = currentSet.questions[currentQIndex];
+    if (checked[q.id]) { showToast('Already checked — explanation shown below.'); return; }
+    if (selectedOption === null) { showToast('Select an option first.'); return; }
+    const isCorrect = selectedOption === q.correct_index;
+    checked[q.id] = { chosen: selectedOption, isCorrect };
+    renderQuestion();
+    showToast(isCorrect ? 'Nice! That’s correct.' : 'Reviewed — check the explanation below.');
+  });
+  $('prevQBtn').addEventListener('click', () => {
+    if (currentSet && currentQIndex > 0) { currentQIndex -= 1; renderQuestion(); }
+  });
+  $('nextQBtn').addEventListener('click', () => {
+    if (currentSet && currentQIndex < currentSet.questions.length - 1) { currentQIndex += 1; renderQuestion(); }
+  });
+  $('resetDrillBtn').addEventListener('click', () => {
+    if (!currentSet) return;
+    currentSet.questions.forEach(q => { delete checked[q.id]; });
     currentQIndex = 0;
-    renderTopicList();
+    secondsElapsed = 0;
+    showTime();
     renderQuestion();
+    updateStats();
+    showToast(`Reset ${currentSet.title}.`);
   });
 
-  document.getElementById('optionsGrid').addEventListener('click', (e) => {
-    const optBtn = e.target.closest('.option-btn');
-    if (!optBtn || optBtn.disabled) return;
-    selectedOption = Number(optBtn.dataset.optIdx);
-    document.querySelectorAll('#optionsGrid .option-btn').forEach((b, idx) => {
-      b.classList.toggle('selected', idx === selectedOption);
-    });
-  });
-
-  document.getElementById('checkAnswerBtn').addEventListener('click', () => {
-    const topic = getCurrentTopic();
-    const q = topic.questions[currentQIndex];
-    const key = `${topic.id}:${currentQIndex}`;
-
-    if (checkedQuestions[key]) {
-      showToast('Already checked — explanation shown below.');
-      return;
-    }
-    if (selectedOption === null) {
-      showToast('Select an option (A–E) first.');
-      return;
-    }
-    const isCorrect = selectedOption === q.correctIndex;
-    checkedQuestions[key] = { chosen: selectedOption, isCorrect };
-    renderQuestion();
-    showToast(isCorrect ? 'Nice! +1 mark on Prelims scale.' : 'Reviewed — check the shortcut below.');
-  });
-
-  document.getElementById('prevQBtn').addEventListener('click', () => {
-    if (currentQIndex > 0) {
-      currentQIndex -= 1;
-      renderQuestion();
-    }
-  });
-
-  document.getElementById('nextQBtn').addEventListener('click', () => {
-    const topic = getCurrentTopic();
-    if (currentQIndex < topic.questions.length - 1) {
-      currentQIndex += 1;
-      renderQuestion();
-    }
-  });
-
-  document.getElementById('resetDrillBtn').addEventListener('click', () => {
-    const topic = getCurrentTopic();
-    topic.questions.forEach((_, idx) => {
-      delete checkedQuestions[`${topic.id}:${idx}`];
-    });
-    currentQIndex = 0;
-    selectedOption = null;
-    renderQuestion();
-    showToast(`Reset ${topic.title} drill.`);
-  });
-
-  renderTopicList();
-  renderQuestion();
+  loadSets();
 </script>
 <script src="auth-gate.js"></script>
 </body>
-</html>
+</html>

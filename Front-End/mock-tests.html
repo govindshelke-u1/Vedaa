@@ -801,6 +801,40 @@
     `).join('');
   }
 
+  // Section timings in minutes, by sub_category. Section names must match questions.section.
+  // To add an exam, add one entry here.
+  const SECTION_TIMINGS = {
+    'RBI Grade B': { 'General Awareness': 25, 'Quantitative Aptitude': 25, 'English Language': 25, 'Reasoning Ability': 45 },
+    'LIC ADO': { 'Reasoning Ability': 20, 'Numerical Ability': 20, 'English Language': 20 }
+  };
+  let sectionPlan = null;   // null = one timer for the whole test
+  let sectionIdx = 0;
+  let sectionDeadline = 0;
+
+  function buildSectionPlan(test, questions) {
+    const timings = SECTION_TIMINGS[test.sub_category];
+    if (!timings || !questions.every(q => timings[q.section])) return null;
+    const plan = [];
+    questions.forEach((q, i) => {
+      const last = plan[plan.length - 1];
+      if (last && last.name === q.section) last.end = i;
+      else plan.push({ name: q.section, start: i, end: i, secs: timings[q.section] * 60 });
+    });
+    return plan;
+  }
+
+  function sectionRange() {
+    return sectionPlan ? sectionPlan[sectionIdx] : { start: 0, end: activeSession.questions.length - 1 };
+  }
+
+  function updateSubmitState() {
+    const btn = document.getElementById('submitExamBtn');
+    const locked = !!sectionPlan && sectionIdx < sectionPlan.length - 1;
+    btn.disabled = locked;
+    btn.style.opacity = locked ? '0.5' : '';
+    btn.title = locked ? 'Available in the last section' : '';
+  }
+
   function formatTimer(secs) {
     const m = String(Math.floor(secs / 60)).padStart(2, '0');
     const s = String(secs % 60).padStart(2, '0');
@@ -830,7 +864,9 @@
     const q = activeSession.questions[currentIdx];
     const keys = ['A', 'B', 'C', 'D', 'E'];
 
-    document.getElementById('examSectionLabel').textContent = q.section || 'General';
+    document.getElementById('examSectionLabel').textContent = sectionPlan
+      ? `${q.section} · Section ${sectionIdx + 1} of ${sectionPlan.length}`
+      : (q.section || 'General');
     document.getElementById('examQIndexLabel').textContent = `Question ${currentIdx + 1} of ${activeSession.questions.length}`;
 
     const passageEl = document.getElementById('examPassageBox');
@@ -857,6 +893,8 @@
       if (idx === currentIdx) cls += ' current';
       if (reviewed[item.id]) cls += ' review';
       else if (answers[item.id] !== undefined) cls += ' answered';
+      const range = sectionRange();
+      if (idx < range.start || idx > range.end) return '';
       return `<button type="button" class="${cls}" data-jump-q="${idx}">${idx + 1}</button>`;
     }).join('');
   }
@@ -908,6 +946,13 @@
     }
 
     activeSession = { attemptId, test: testMeta, questions };
+    sectionPlan = buildSectionPlan({ sub_category: testMeta.sub_category || localTest.sub_category }, questions);
+    sectionIdx = 0;
+    if (sectionPlan) {
+      remainingSecs = sectionPlan[0].secs;
+      sectionDeadline = Date.now() + remainingSecs * 1000;
+    }
+    updateSubmitState();
     document.getElementById('resultCard').classList.remove('active');
     document.getElementById('examCategoryBadge').textContent = testMeta.test_type ? `${testMeta.sub_category || testMeta.exam_category || 'RRB'} · ${testMeta.test_type}` : 'Mock Test';
     document.getElementById('examTitleHeading').textContent = testMeta.title;
@@ -922,7 +967,24 @@
         const curQId = activeSession.questions[currentIdx].id;
         timeSpent[curQId] = (timeSpent[curQId] || 0) + 1;
       }
-      remainingSecs -= 1;
+      if (sectionPlan) {
+        // Clock-based, so a background tab cannot stretch a section.
+        let moved = false;
+        while (Date.now() >= sectionDeadline && sectionIdx < sectionPlan.length - 1) {
+          sectionIdx += 1;
+          sectionDeadline += sectionPlan[sectionIdx].secs * 1000;
+          moved = true;
+        }
+        if (moved) {
+          currentIdx = sectionPlan[sectionIdx].start;
+          updateSubmitState();
+          renderExamQuestion();
+          showToast(`Time up. Now: ${sectionPlan[sectionIdx].name}`);
+        }
+        remainingSecs = Math.ceil((sectionDeadline - Date.now()) / 1000);
+      } else {
+        remainingSecs -= 1;
+      }
       document.getElementById('examTimer').textContent = formatTimer(Math.max(0, remainingSecs));
       if (remainingSecs <= 0) {
         submitMock(true);
@@ -1111,16 +1173,19 @@
   });
 
   document.getElementById('prevExamQBtn').addEventListener('click', () => {
-    if (currentIdx > 0) {
+    if (activeSession && currentIdx > sectionRange().start) {
       currentIdx -= 1;
       renderExamQuestion();
     }
   });
 
   document.getElementById('saveNextBtn').addEventListener('click', () => {
-    if (activeSession && currentIdx < activeSession.questions.length - 1) {
+    if (activeSession && currentIdx < sectionRange().end) {
       currentIdx += 1;
       renderExamQuestion();
+    } else if (sectionPlan && sectionIdx < sectionPlan.length - 1) {
+      renderExamQuestion();
+      showToast('Last question of this section. The next one opens when the timer ends.');
     } else {
       showToast('Reached last question — click Submit Test when ready.');
     }

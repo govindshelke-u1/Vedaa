@@ -163,74 +163,32 @@
     .stat-foot { color: var(--muted); font-size: 10px; margin-top: 5px; }
     .stat-foot .positive { color: var(--success); font-weight: 700; }
 
-    /* Practice Page Styles */
-    .practice-layout {
-      display: grid; grid-template-columns: minmax(270px, .85fr) minmax(0, 1.55fr);
-      gap: 17px; align-items: start;
-    }
-    .panel { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); min-width: 0; }
-    .panel-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 15px; }
-    .panel-title { font-size: 14px; font-weight: 750; letter-spacing: -.2px; margin: 0; }
-    .panel-subtitle { color: var(--muted); font-size: 10px; margin-top: 4px; }
-    .filter-pills { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 14px; }
+    .filter-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
     .filter-pill {
-      border: 1px solid var(--border); background: var(--surface); color: var(--muted);
-      border-radius: 999px; padding: 7px 12px; font-size: 11px; font-weight: 650; cursor: pointer;
+      border: 1px solid var(--border); background: var(--card); color: var(--muted);
+      border-radius: 999px; padding: 8px 14px; font-size: 12px; font-weight: 650; cursor: pointer;
     }
     .filter-pill.active {
       background: var(--primary-soft); color: var(--primary); border-color: var(--primary); font-weight: 750;
     }
-    .topic-cards { display: grid; gap: 10px; }
-    .topic-btn {
-      width: 100%; border: 1px solid var(--border); background: var(--surface); color: var(--text);
-      border-radius: 14px; padding: 13px 14px; text-align: left; cursor: pointer;
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      transition: .18s ease;
+    .catalog-heading { display: flex; justify-content: space-between; align-items: flex-end; margin: 28px 0 15px; }
+    .catalog-heading h2 { margin: 0; font-size: 21px; letter-spacing: -.55px; }
+    .catalog-heading p { color: var(--muted); font-size: 12px; margin: 6px 0 0; }
+    .mocks-grid { display: grid; grid-template-columns: 1fr; gap: 14px; margin-bottom: 18px; }
+    .mock-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 20px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 14px;
     }
-    .topic-btn:hover { border-color: var(--primary); }
-    .topic-btn.active { border-color: var(--primary); background: var(--primary-soft); }
-    .topic-btn strong { display: block; font-size: 12px; }
-    .topic-btn span { display: block; font-size: 10px; color: var(--muted); margin-top: 3px; }
-    .topic-pill {
-      font-size: 10px; font-weight: 750; color: var(--primary);
-      background: var(--card); padding: 5px 8px; border-radius: 8px; white-space: nowrap;
-    }
-
-    .drill-meta-row {
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-      gap: 10px; padding-bottom: 14px; border-bottom: 1px solid var(--border); margin-bottom: 16px;
-    }
-    .badge-soft {
+    .mock-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .mock-tag {
       font-size: 10px; font-weight: 750; color: var(--primary); background: var(--primary-soft);
-      padding: 5px 10px; border-radius: 999px;
+      padding: 5px 10px; border-radius: 8px; text-transform: uppercase; letter-spacing: .6px;
     }
-    .q-counter { font-size: 11px; color: var(--muted); font-weight: 650; }
-    .question-prompt { font-size: 15px; font-weight: 650; line-height: 1.55; margin: 0 0 16px; }
-    .options-grid { display: grid; gap: 10px; margin-bottom: 18px; }
-    .option-btn {
-      width: 100%; border: 1px solid var(--border); background: var(--surface); color: var(--text);
-      border-radius: 13px; padding: 12px 14px; text-align: left; cursor: pointer;
-      display: flex; align-items: center; gap: 12px; font-size: 13px; transition: .15s ease;
-    }
-    .option-btn:hover:not(:disabled) { border-color: var(--primary); }
-    .option-btn.selected { border-color: var(--primary); background: var(--primary-soft); font-weight: 650; }
-    .option-btn.correct {
-      border-color: var(--success);
-      background: color-mix(in srgb, var(--success) 15%, transparent);
-      color: var(--text); font-weight: 700;
-    }
-    .option-btn.wrong {
-      border-color: var(--danger);
-      background: color-mix(in srgb, var(--danger) 15%, transparent);
-      color: var(--text);
-    }
-    .opt-key {
-      width: 24px; height: 24px; border-radius: 8px; background: var(--card); border: 1px solid var(--border);
-      display: grid; place-items: center; font-size: 11px; font-weight: 750; flex: 0 0 auto;
-    }
-    .drill-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .mock-score { font-size: 11px; font-weight: 750; color: var(--success); }
+    .mock-title { margin: 0; font-size: 16px; font-weight: 750; }
+    .mock-meta { display: flex; flex-wrap: wrap; gap: 10px; font-size: 11px; color: var(--muted); }
     .btn-primary {
-      border: 0; border-radius: 11px; padding: 10px 16px; background: var(--primary); color: #fff;
+      border: 0; border-radius: 11px; padding: 10px 15px; background: var(--primary); color: #fff;
       font-size: 12px; font-weight: 750; cursor: pointer;
     }
     [data-theme="dark"] .btn-primary { color: #14121D; }
@@ -238,23 +196,101 @@
       border: 0; border-radius: 11px; padding: 10px 14px; background: var(--primary-soft); color: var(--primary);
       font-size: 12px; font-weight: 750; cursor: pointer;
     }
-    .exam-row { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 14px; }
-    .topic-group { font-size: 10px; font-weight: 750; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); margin: 6px 0 0; }
-    .empty-note { color: var(--muted); font-size: 12px; line-height: 1.6; margin: 4px 0; }
-    .passage-box { display: none; max-height: 260px; overflow: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 13px; padding: 12px 14px; margin-bottom: 14px; font-size: 13px; line-height: 1.6; }
-    .passage-box.active { display: block; }
-    .btn-soft:disabled { opacity: .5; cursor: default; }
-    [hidden] { display: none !important; }
-    .solution-box {
-      margin-top: 16px; padding: 14px 16px; border-radius: 14px;
-      background: var(--surface); border: 1px solid var(--border); display: none;
-    }
-    .solution-box.show { display: block; }
-    .solution-box strong { display: block; font-size: 12px; margin-bottom: 5px; color: var(--success); }
-    .solution-box p { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.55; }
 
-    .toast { position: fixed; bottom: 22px; left: 50%; transform: translate(-50%, 20px); background: var(--text); color: var(--card); padding: 11px 16px; border-radius: 11px; font-size: 12px; opacity: 0; pointer-events: none; transition: .25s; z-index: 60; box-shadow: var(--shadow); }
+    /* Dimmed Fullscreen Exam Overlay */
+    .exam-panel {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(14, 12, 22, 0.62);
+      backdrop-filter: blur(4px);
+      overflow-y: auto;
+    }
+    [data-theme="dark"] .exam-panel {
+      background: rgba(8, 7, 14, 0.76);
+    }
+    .exam-panel.active {
+      display: flex;
+    }
+    .exam-dialog {
+      width: min(1260px, 100%);
+      min-height: min(680px, calc(100vh - 32px));
+      max-height: calc(100vh - 32px);
+      overflow-y: auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 30px 32px;
+      box-shadow: 0 24px 64px rgba(14, 12, 22, 0.35);
+      display: flex;
+      flex-direction: column;
+    }
+    .exam-header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 12px; padding-bottom: 18px; border-bottom: 1px solid var(--border); margin-bottom: 24px;
+    }
+    .timer-box {
+      background: var(--primary-soft); color: var(--primary); font-weight: 800; font-size: 14px;
+      padding: 8px 14px; border-radius: 11px; font-variant-numeric: tabular-nums;
+    }
+    .exam-body {
+      display: grid; grid-template-columns: minmax(0, 1.85fr) minmax(280px, .9fr);
+      gap: 24px; align-items: start; flex: 1;
+    }
+    .passage-box {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      padding: 14px 16px; margin: 12px 0 14px; font-size: 13px; line-height: 1.55; display: none;
+    }
+    .passage-box.active { display: block; }
+    .q-text { font-size: 16px; font-weight: 650; line-height: 1.6; margin: 14px 0 20px; }
+    .opt-list { display: grid; gap: 11px; margin-bottom: 22px; }
+    .opt-btn {
+      width: 100%; border: 1px solid var(--border); background: var(--surface); color: var(--text);
+      border-radius: 12px; padding: 13px 16px; text-align: left; cursor: pointer;
+      display: flex; align-items: center; gap: 10px; font-size: 13px;
+    }
+    .opt-btn.selected { border-color: var(--primary); background: var(--primary-soft); font-weight: 700; }
+    .palette-box { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 18px; }
+    .palette-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 12px 0; }
+    .pal-btn {
+      height: 36px; border-radius: 9px; border: 1px solid var(--border); background: var(--card);
+      color: var(--text); font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .pal-btn.current { border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary-soft); }
+    .pal-btn.answered { background: var(--success); color: #fff; border-color: var(--success); }
+    .pal-btn.review { background: var(--warning); color: #fff; border-color: var(--warning); }
+
+    .result-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 20px; box-shadow: var(--shadow); display: none; margin-bottom: 18px;
+    }
+    .result-card.active { display: block; }
+
+    .toast { position: fixed; bottom: 22px; left: 50%; transform: translate(-50%, 20px); background: var(--text); color: var(--card); padding: 11px 16px; border-radius: 11px; font-size: 12px; opacity: 0; pointer-events: none; transition: .25s; z-index: 70; box-shadow: var(--shadow); }
     .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    .loading-overlay {
+      position: fixed; inset: 0; z-index: 1000; display: none; align-items: center; justify-content: center;
+      background: rgba(14,12,22,.55); backdrop-filter: blur(3px);
+    }
+    .loading-overlay.show { display: flex; }
+    .loading-card {
+      background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 20px;
+      padding: 28px 38px; display: flex; flex-direction: column; align-items: center; gap: 12px;
+      box-shadow: 0 18px 50px rgba(0,0,0,.25); text-align: center; max-width: 320px;
+    }
+    .spinner {
+      width: 46px; height: 46px; border-radius: 50%;
+      border: 4px solid var(--primary-soft); border-top-color: var(--primary);
+      animation: spin .8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading-title { font-size: 15px; font-weight: 750; }
+    .loading-sub { font-size: 12px; color: var(--muted); min-height: 16px; line-height: 1.5; }
+    .grid-loading { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 44px 0; color: var(--muted); font-size: 13px; }
     .overlay { display: none; }
     @media (min-width: 1450px) { .main { margin-left: 265px; padding-left: 48px; padding-right: 48px; } .sidebar { width: 265px; } }
     @media (max-width: 1100px) {
@@ -262,7 +298,8 @@
       .sidebar { width: 225px; }
       .main { margin-left: 225px; }
       .stats-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
-      .practice-layout { grid-template-columns: 1fr; }
+      .mocks-grid { grid-template-columns: 1fr; }
+      .exam-body { grid-template-columns: 1fr; }
     }
     @media (max-width: 800px) {
       .sidebar { transform: translateX(-100%); width: 270px; box-shadow: 15px 0 40px rgba(0,0,0,.12); }
@@ -273,6 +310,8 @@
       .mobile-brand { display: flex; }
       .breadcrumb { display: none; }
       .topbar { margin-bottom: 24px; }
+      .exam-panel { padding: 10px; }
+      .exam-dialog { min-height: calc(100vh - 20px); max-height: calc(100vh - 20px); padding: 20px; border-radius: 16px; }
     }
     @media (max-width: 540px) {
       .main { padding: 14px 14px 90px; }
@@ -284,18 +323,37 @@
       .welcome p { max-width: 270px; line-height: 1.5; font-size: 12px; }
       .date-pill { display: inline-block; margin-top: 13px; padding: 8px 10px; }
       .stats-grid { gap: 9px; margin-bottom: 12px; }
+      .mock-card { padding: 17px; grid-template-columns: 1fr; row-gap: 13px; }
+      .mock-card .mock-top, .mock-card > div:nth-child(2), .mock-card > div:last-child { grid-column: 1; }
+      .mock-card .mock-top { grid-row: 1; }
+      .mock-card > div:nth-child(2) { grid-row: 2; }
+      .mock-card > div:last-child { grid-row: 3; }
+      .mock-card .btn-primary { width: 100%; }
+      .catalog-heading { margin-top: 23px; }
       .stat-card { padding: 13px; border-radius: 16px; }
       .stat-label { font-size: 10px; }
       .stat-icon { width: 29px; height: 29px; font-size: 13px; }
       .stat-value { font-size: 24px; margin-top: 9px; }
       .stat-foot { font-size: 9px; line-height: 1.4; }
-      .panel { padding: 16px; border-radius: 17px; }
     }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; } }
   
     .site-legal { margin: 30px 0 6px; padding-top: 14px; border-top: 1px solid var(--border); text-align: center; font-size: 12px; color: var(--muted); }
     .site-legal a { color: inherit; font-weight: 650; margin: 0 8px; text-decoration: none; }
     .site-legal a:hover { color: var(--primary); }
+    .solution-box { margin-bottom: 18px; padding: 14px 16px; border-radius: 14px; background: var(--surface); border: 1px solid var(--border); display: none; }
+    .solution-box.show { display: block; }
+    .solution-box strong { display: block; font-size: 12px; margin-bottom: 5px; color: var(--success); }
+    .solution-box p { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.55; }
+    .opt-btn:disabled { cursor: default; color: var(--text); }
+    .opt-btn.correct, .pal-btn.correct { border-color: var(--success); }
+    .opt-btn.correct { background: color-mix(in srgb, var(--success) 15%, transparent); font-weight: 700; }
+    .opt-btn.wrong { border-color: var(--danger); background: color-mix(in srgb, var(--danger) 15%, transparent); }
+    .pal-btn.correct { background: var(--success); color: #fff; }
+    .pal-btn.wrong { background: var(--danger); border-color: var(--danger); color: #fff; }
+    button:disabled { opacity: .55; }
+    .opt-btn:disabled { opacity: 1; }
+    body.modal-open { overflow: hidden; }
 </style>
 </head>
 <body>
@@ -441,69 +499,78 @@
         <div class="stat-foot">Target: 85%+ on speed topics</div>
       </article>
       <article class="stat-card">
-        <div class="stat-top"><span class="stat-label">Drill elapsed</span><span class="stat-icon">◷</span></div>
+        <div class="stat-top"><span class="stat-label">Last set time</span><span class="stat-icon">◷</span></div>
         <div class="stat-value" id="timerStat">00:00</div>
-        <div class="stat-foot">Tracks time per practice set</div>
+        <div class="stat-foot">Available sets: <span id="setsCountStat">0</span></div>
       </article>
     </section>
 
-    <div class="exam-row" id="examFilters" aria-label="Exam">
-      <button type="button" class="filter-pill active" data-exam="All">All Exams</button>
+    <section class="result-card" id="resultCard">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+        <div>
+          <div class="eyebrow" style="margin-bottom:4px;">SET COMPLETED</div>
+          <h2 id="resultHeading" style="margin:0;font-size:20px;">Scorecard</h2>
+        </div>
+        <button type="button" class="btn-soft" id="closeResultBtn">Back to Set List</button>
+      </div>
+      <p id="resultSummary" style="color:var(--muted);font-size:13px;margin:10px 0 0;"></p>
+    </section>
+
+    <div class="filter-row" id="examFilters" aria-label="Exam">
+      <button type="button" class="filter-pill active" data-exam="All">All Sets</button>
       <button type="button" class="filter-pill" data-exam="RRB">RRB</button>
       <button type="button" class="filter-pill" data-exam="SBI">SBI</button>
       <button type="button" class="filter-pill" data-exam="Insurance">Insurance</button>
       <button type="button" class="filter-pill" data-exam="IBPS">IBPS</button>
       <button type="button" class="filter-pill" data-exam="RBI">RBI</button>
     </div>
-    <div class="exam-row" id="subFilters" hidden></div>
+    <div class="filter-row" id="subFilters" hidden></div>
+    <div class="mocks-grid" id="setsGrid"></div>
 
-    <div class="practice-layout">
-      <section class="panel">
-        <div class="panel-head">
-          <div>
-            <h2 class="panel-title">Select Practice Set</h2>
-            <div class="panel-subtitle">Grouped by topic</div>
-          </div>
-        </div>
-
-        <div class="filter-pills" id="subjectFilterBar"></div>
-
-        <div class="topic-cards" id="topicCardsList"></div>
-      </section>
-
-      <section class="panel" id="drillPanel">
-        <div class="drill-meta-row">
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <span class="badge-soft" id="activeTopicBadge">Practice</span>
-            <span class="q-counter" id="questionCounter"></span>
-          </div>
-          <button type="button" class="btn-soft" id="resetDrillBtn">Reset Set</button>
-        </div>
-
-        <div class="passage-box" id="passageBox"></div>
-        <p class="question-prompt" id="questionPrompt">Loading…</p>
-        <div class="options-grid" id="optionsGrid"></div>
-
-        <div class="drill-actions">
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button type="button" class="btn-soft" id="prevQBtn">← Previous</button>
-            <button type="button" class="btn-soft" id="nextQBtn">Next →</button>
-          </div>
-          <button type="button" class="btn-primary" id="checkAnswerBtn">Check Answer</button>
-        </div>
-
-        <div class="solution-box" id="solutionBox">
-          <strong id="solutionHeading">Explanation &amp; Shortcut</strong>
-          <p id="solutionText"></p>
-        </div>
-      </section>
-    </div>
-  
   <footer class="site-legal">
     <a data-public href="pricing.html">Pricing</a><a data-public href="terms.html">Terms</a><a data-public href="privacy.html">Privacy</a><a data-public href="refund-policy.html">Refund policy</a><a data-public href="contact.html">Contact</a>
   </footer>
 </main>
 </div>
+<div class="exam-panel" id="examPanel" role="dialog" aria-modal="true" aria-labelledby="examTitle">
+  <div class="exam-dialog" id="examDialog">
+    <div class="exam-header">
+      <div>
+        <span class="mock-tag" id="examBadge">Practice Set</span>
+        <h2 id="examTitle" style="margin:6px 0 0;font-size:18px;">Practice</h2>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <div class="timer-box" id="examTimer">00:00</div>
+        <button type="button" class="btn-primary" id="finishBtn">Finish Set</button>
+        <button type="button" class="btn-soft" id="exitBtn">Exit</button>
+      </div>
+    </div>
+    <div class="exam-body">
+      <div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+          <span style="font-size:11px;font-weight:750;color:var(--primary);" id="sectionLabel"></span>
+          <span style="font-size:11px;color:var(--muted);" id="questionCounter"></span>
+        </div>
+        <div class="passage-box" id="passageBox"></div>
+        <p class="q-text" id="questionPrompt"></p>
+        <div class="opt-list" id="optionsGrid"></div>
+        <div class="solution-box" id="solutionBox"><strong id="solutionHeading"></strong><p id="solutionText"></p></div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;">
+          <button type="button" class="btn-soft" id="resetBtn">Reset Set</button>
+          <button type="button" class="btn-soft" id="prevQBtn">← Prev</button>
+          <button type="button" class="btn-soft" id="nextQBtn">Next →</button>
+          <button type="button" class="btn-primary" id="checkBtn">Check Answer</button>
+        </div>
+      </div>
+      <aside class="palette-box">
+        <strong style="font-size:12px;display:block;">Question Palette</strong>
+        <div style="font-size:10px;color:var(--muted);margin-top:3px;">Green = Correct · Red = Wrong</div>
+        <div class="palette-grid" id="paletteGrid"></div>
+      </aside>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -572,25 +639,16 @@
   let listState = 'loading';        // loading | ready | error
   let activeExam = 'All';
   let activeSub = 'All';
-  let subjectFilter = 'All';
-  let currentSet = null;            // { id, title, questions }
+  let currentSet = null;            // set open in the window: { id, title, questions }
   let currentQIndex = 0;
   let selectedOption = null;
   let checked = {};                 // questionId -> { chosen, isCorrect }
-  const setCache = {};
   let openRequest = 0;
-  let secondsElapsed = 0;
+  let seconds = 0;
+  let timer = null;
+  let lastTrigger = null;
 
-  function showTime() {
-    const mins = String(Math.floor(secondsElapsed / 60)).padStart(2, '0');
-    const secs = String(secondsElapsed % 60).padStart(2, '0');
-    $('timerStat').textContent = `${mins}:${secs}`;
-  }
-  setInterval(() => {
-    if (!currentSet) return;
-    secondsElapsed += 1;
-    showTime();
-  }, 1000);
+  const clock = () => `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
 
   async function getJson(path) {
     const res = await fetch(`${API_BASE}${path}`, { signal: AbortSignal.timeout(20000) });
@@ -598,26 +656,18 @@
     return res.json();
   }
 
-  function examSets() {
-    return allSets.filter(s =>
-      (activeExam === 'All' || (s.exam_category || 'RRB') === activeExam) &&
-      (activeSub === 'All' || s.sub_category === activeSub));
-  }
-  function visibleSets() {
-    return examSets().filter(s => subjectFilter === 'All' || s.section === subjectFilter);
-  }
-
   function updateStats() {
     const entries = Object.values(checked);
     const attempted = entries.length;
     const correct = entries.filter(e => e.isCorrect).length;
-    const acc = attempted ? Math.round((correct / attempted) * 100) : 0;
     $('attemptedStat').textContent = String(attempted);
     $('correctStat').textContent = String(correct);
-    $('accuracyStat').innerHTML = `${acc}<span style="font-size:16px">%</span>`;
+    $('accuracyStat').innerHTML = `${attempted ? Math.round(correct / attempted * 100) : 0}<span style="font-size:16px">%</span>`;
     $('sessionScorePill').textContent = `Session Score: ${correct} / ${attempted}`;
+    $('setsCountStat').textContent = String(allSets.length);
   }
 
+  // ---------- Exam tabs and set cards ----------
   function renderSubFilters() {
     const row = $('subFilters');
     const subs = subCategories[activeExam];
@@ -626,58 +676,99 @@
       <button type="button" class="filter-pill ${name === activeSub ? 'active' : ''}" data-sub="${esc(name)}">${esc(name === 'All' ? 'All ' + activeExam : name)}</button>`).join('') : '';
   }
 
-  function renderSubjectFilters() {
-    const subjects = [...new Set(examSets().map(s => s.section))];
-    $('subjectFilterBar').innerHTML = subjects.length ? ['All', ...subjects].map(name => `
-      <button type="button" class="filter-pill ${name === subjectFilter ? 'active' : ''}" data-subject="${esc(name)}">${esc(name)}</button>`).join('') : '';
-  }
-
-  function renderSetList() {
-    const list = $('topicCardsList');
-    if (listState === 'loading') { list.innerHTML = '<p class="empty-note">Loading practice sets… the first load can take a few seconds.</p>'; return; }
-    if (listState === 'error') { list.innerHTML = '<p class="empty-note">Couldn’t reach the server.</p><button type="button" class="btn-soft" data-retry>Try again</button>'; return; }
-    const sets = visibleSets();
+  function renderSets() {
+    const grid = $('setsGrid');
+    if (listState === 'loading') { grid.innerHTML = '<div class="grid-loading"><div class="spinner"></div><div>Loading practice sets…</div></div>'; return; }
+    if (listState === 'error') { grid.innerHTML = '<div class="grid-loading"><div>Couldn’t reach the server.</div><button type="button" class="btn-soft" data-retry>Try again</button></div>'; return; }
+    const sets = allSets.filter(s =>
+      (activeExam === 'All' || (s.exam_category || 'RRB') === activeExam) &&
+      (activeSub === 'All' || s.sub_category === activeSub));
     if (!sets.length) {
       const name = activeSub !== 'All' ? activeSub : activeExam !== 'All' ? activeExam : '';
-      list.innerHTML = `<p class="empty-note">No ${esc(name)} practice sets added yet. Coming soon.</p>`;
+      grid.innerHTML = `<p style="color:var(--muted);font-size:14px;margin:8px 0;">No ${esc(name)} practice sets added yet. Coming soon.</p>`;
       return;
     }
-    const groups = new Map();
-    sets.forEach(s => {
-      const key = `${s.section} · ${s.topic}`;
-      if (!groups.has(key)) groups.set(key, []);
-      groups.get(key).push(s);
-    });
-    list.innerHTML = [...groups].map(([name, items]) => `<h3 class="topic-group">${esc(name)}</h3>` + items.map(s => `
-      <button type="button" class="topic-btn ${currentSet && s.id === currentSet.id ? 'active' : ''}" data-set-id="${esc(s.id)}">
-        <div>
-          <strong>${esc(s.title)}</strong>
-          <span>${Number(s.question_count)} Qs</span>
+    grid.innerHTML = sets.map(s => `
+      <article class="mock-card">
+        <div class="mock-top">
+          <span class="mock-tag">${esc(s.sub_category || s.exam_category || 'RRB')} · ${esc(s.topic)}</span>
+          <span class="mock-score">Instant feedback</span>
         </div>
-        <span class="topic-pill">${esc(s.sub_category || s.exam_category || 'RRB')}</span>
-      </button>`).join('')).join('');
+        <div>
+          <h3 class="mock-title">${esc(s.title)}</h3>
+          <div class="mock-meta" style="margin-top:6px;">
+            <span>✎ ${Number(s.question_count)} questions</span>
+            <span>📚 ${esc(s.section)}</span>
+          </div>
+        </div>
+        <div style="margin-top:auto;">
+          <button type="button" class="btn-primary" data-set-id="${esc(s.id)}">Start Practice →</button>
+        </div>
+      </article>`).join('');
   }
 
-  function renderPlaceholder(message) {
+  async function loadSets() {
+    listState = 'loading';
+    renderSets();
+    try {
+      allSets = await getJson('/api/practice-sets');
+      listState = 'ready';
+    } catch (_) {
+      listState = 'error';
+    }
+    updateStats();
+    renderSets();
+  }
+
+  // ---------- Question window ----------
+  async function openSet(id, trigger) {
+    const meta = allSets.find(s => s.id === id);
+    if (!meta) return;
+    const request = ++openRequest;
+    trigger.disabled = true;
+    trigger.textContent = 'Loading…';
+    let questions;
+    try {
+      questions = (await getJson(`/api/practice-sets/${encodeURIComponent(id)}`)).questions;
+    } catch (_) {
+      showToast('Couldn’t load this set. Please try again.');
+    }
+    trigger.disabled = false;
+    trigger.textContent = 'Start Practice →';
+    if (!questions || request !== openRequest) return;
+
+    currentSet = { id, title: meta.title, questions };
+    currentQIndex = 0;
+    questions.forEach(q => { delete checked[q.id]; });   // each start is a fresh attempt
+    lastTrigger = trigger;
+    seconds = 0;
+    $('examTimer').textContent = clock();
+    $('examBadge').textContent = `${meta.sub_category || meta.exam_category || 'RRB'} · Practice Set`;
+    $('examTitle').textContent = meta.title;
+    $('resultCard').classList.remove('active');
+    clearInterval(timer);
+    timer = setInterval(() => { seconds += 1; $('examTimer').textContent = clock(); $('timerStat').textContent = clock(); }, 1000);
+    document.body.classList.add('modal-open');
+    $('examPanel').classList.add('active');
+    renderQuestion();
+    updateStats();
+    $('exitBtn').focus();
+  }
+
+  function closeSet() {
+    clearInterval(timer);
     currentSet = null;
-    secondsElapsed = 0;
-    showTime();
-    $('activeTopicBadge').textContent = 'Practice';
-    $('questionCounter').textContent = '';
-    $('passageBox').classList.remove('active');
-    $('questionPrompt').textContent = message;
-    $('optionsGrid').innerHTML = '';
-    $('solutionBox').classList.remove('show');
-    ['prevQBtn', 'nextQBtn', 'checkAnswerBtn', 'resetDrillBtn'].forEach(id => { $(id).disabled = true; });
+    $('examPanel').classList.remove('active');
+    document.body.classList.remove('modal-open');
+    if (lastTrigger) lastTrigger.focus();
   }
 
   function renderQuestion() {
-    if (!currentSet) return;
     const q = currentSet.questions[currentQIndex];
     const result = checked[q.id];
     selectedOption = result ? result.chosen : null;
 
-    $('activeTopicBadge').textContent = `${q.section} · ${currentSet.title}`;
+    $('sectionLabel').textContent = `${q.section} · ${q.topic}`;
     $('questionCounter').textContent = `Question ${currentQIndex + 1} of ${currentSet.questions.length}`;
     $('passageBox').innerHTML = q.passage_html || '';
     $('passageBox').classList.toggle('active', !!q.passage_html);
@@ -686,71 +777,28 @@
     // Options and passages are rendered as HTML, the same way mock tests do it.
     $('optionsGrid').innerHTML = q.options.map((opt, idx) => {
       if (String(opt || '').trim() === '') return '';
-      let cls = 'option-btn';
+      let cls = 'opt-btn';
       if (result) {
         if (idx === q.correct_index) cls += ' correct';
         else if (idx === result.chosen) cls += ' wrong';
       }
-      return `<button type="button" class="${cls}" data-opt-idx="${idx}" ${result ? 'disabled' : ''}>
-          <span class="opt-key">${KEYS[idx]}</span><span>${opt}</span>
-        </button>`;
+      return `<button type="button" class="${cls}" data-opt-idx="${idx}" ${result ? 'disabled' : ''}><strong>${KEYS[idx]}.</strong> <span>${opt}</span></button>`;
     }).join('');
 
     $('solutionBox').classList.toggle('show', !!result);
     if (result) {
-      $('solutionHeading').textContent = result.isCorrect
-        ? 'Correct! Shortcut & Explanation'
-        : `Incorrect — the answer is ${KEYS[q.correct_index]}`;
+      $('solutionHeading').textContent = result.isCorrect ? 'Correct!' : `Incorrect — the answer is ${KEYS[q.correct_index]}`;
       $('solutionText').textContent = q.explanation;
     }
 
+    $('paletteGrid').innerHTML = currentSet.questions.map((item, idx) => {
+      const r = checked[item.id];
+      return `<button type="button" class="pal-btn ${idx === currentQIndex ? 'current' : ''} ${r ? (r.isCorrect ? 'correct' : 'wrong') : ''}" data-jump="${idx}">${idx + 1}</button>`;
+    }).join('');
+
     $('prevQBtn').disabled = currentQIndex === 0;
     $('nextQBtn').disabled = currentQIndex === currentSet.questions.length - 1;
-    $('checkAnswerBtn').disabled = false;
-    $('resetDrillBtn').disabled = false;
-    updateStats();
-  }
-
-  async function openSet(id) {
-    const meta = allSets.find(s => s.id === id);
-    if (!meta) return;
-    const request = ++openRequest;
-    renderPlaceholder('Loading questions…');
-    try {
-      if (!setCache[id]) setCache[id] = (await getJson(`/api/practice-sets/${encodeURIComponent(id)}`)).questions;
-    } catch (_) {
-      if (request === openRequest) renderPlaceholder('Couldn’t load this set. Select it again to retry.');
-      return;
-    }
-    if (request !== openRequest) return;   // the user picked something else meanwhile
-    currentSet = { id, title: meta.title, questions: setCache[id] };
-    currentQIndex = 0;
-    renderSetList();
-    renderQuestion();
-  }
-
-  // Redraw the list after a filter change and open its first set if the open one is now hidden.
-  function refresh() {
-    renderSubFilters();
-    renderSubjectFilters();
-    const sets = visibleSets();
-    if (currentSet && sets.some(s => s.id === currentSet.id)) { openRequest++; renderSetList(); renderQuestion(); return; }
-    openRequest++;
-    renderPlaceholder(listState === 'ready' ? (sets.length ? 'Select a practice set.' : 'Nothing to practise here yet.') : 'Loading…');
-    renderSetList();
-    if (sets.length) openSet(sets[0].id);
-  }
-
-  async function loadSets() {
-    listState = 'loading';
-    refresh();
-    try {
-      allSets = await getJson('/api/practice-sets');
-      listState = 'ready';
-    } catch (_) {
-      listState = 'error';
-    }
-    refresh();
+    $('checkBtn').disabled = !!result;
   }
 
   $('examFilters').addEventListener('click', e => {
@@ -758,65 +806,66 @@
     if (!pill) return;
     activeExam = pill.dataset.exam;
     activeSub = 'All';
-    subjectFilter = 'All';
     document.querySelectorAll('#examFilters .filter-pill').forEach(b => b.classList.toggle('active', b === pill));
-    refresh();
+    renderSubFilters();
+    renderSets();
   });
   $('subFilters').addEventListener('click', e => {
     const pill = e.target.closest('.filter-pill');
     if (!pill) return;
     activeSub = pill.dataset.sub;
-    subjectFilter = 'All';
-    refresh();
+    renderSubFilters();
+    renderSets();
   });
-  $('subjectFilterBar').addEventListener('click', e => {
-    const pill = e.target.closest('.filter-pill');
-    if (!pill) return;
-    subjectFilter = pill.dataset.subject;
-    refresh();
-  });
-  $('topicCardsList').addEventListener('click', e => {
+  $('setsGrid').addEventListener('click', e => {
     if (e.target.closest('[data-retry]')) { loadSets(); return; }
     const btn = e.target.closest('[data-set-id]');
-    if (!btn) return;
-    secondsElapsed = 0;
-    openSet(btn.dataset.setId);
+    if (btn) openSet(btn.dataset.setId, btn);
   });
   $('optionsGrid').addEventListener('click', e => {
-    const btn = e.target.closest('.option-btn');
+    const btn = e.target.closest('.opt-btn');
     if (!btn || btn.disabled) return;
     selectedOption = Number(btn.dataset.optIdx);
-    document.querySelectorAll('#optionsGrid .option-btn').forEach(b => b.classList.toggle('selected', b === btn));
+    document.querySelectorAll('#optionsGrid .opt-btn').forEach(b => b.classList.toggle('selected', b === btn));
   });
-  $('checkAnswerBtn').addEventListener('click', () => {
-    if (!currentSet) return;
+  $('checkBtn').addEventListener('click', () => {
     const q = currentSet.questions[currentQIndex];
-    if (checked[q.id]) { showToast('Already checked — explanation shown below.'); return; }
     if (selectedOption === null) { showToast('Select an option first.'); return; }
-    const isCorrect = selectedOption === q.correct_index;
-    checked[q.id] = { chosen: selectedOption, isCorrect };
-    renderQuestion();
-    showToast(isCorrect ? 'Nice! That’s correct.' : 'Reviewed — check the explanation below.');
-  });
-  $('prevQBtn').addEventListener('click', () => {
-    if (currentSet && currentQIndex > 0) { currentQIndex -= 1; renderQuestion(); }
-  });
-  $('nextQBtn').addEventListener('click', () => {
-    if (currentSet && currentQIndex < currentSet.questions.length - 1) { currentQIndex += 1; renderQuestion(); }
-  });
-  $('resetDrillBtn').addEventListener('click', () => {
-    if (!currentSet) return;
-    currentSet.questions.forEach(q => { delete checked[q.id]; });
-    currentQIndex = 0;
-    secondsElapsed = 0;
-    showTime();
+    checked[q.id] = { chosen: selectedOption, isCorrect: selectedOption === q.correct_index };
     renderQuestion();
     updateStats();
-    showToast(`Reset ${currentSet.title}.`);
   });
+  $('paletteGrid').addEventListener('click', e => {
+    const btn = e.target.closest('[data-jump]');
+    if (btn) { currentQIndex = Number(btn.dataset.jump); renderQuestion(); }
+  });
+  $('prevQBtn').addEventListener('click', () => { if (currentQIndex > 0) { currentQIndex -= 1; renderQuestion(); } });
+  $('nextQBtn').addEventListener('click', () => { if (currentQIndex < currentSet.questions.length - 1) { currentQIndex += 1; renderQuestion(); } });
+  $('resetBtn').addEventListener('click', () => {
+    currentSet.questions.forEach(q => { delete checked[q.id]; });
+    currentQIndex = 0;
+    seconds = 0;
+    $('examTimer').textContent = clock();
+    renderQuestion();
+    updateStats();
+  });
+  $('finishBtn').addEventListener('click', () => {
+    const results = currentSet.questions.map(q => checked[q.id]).filter(Boolean);
+    const correct = results.filter(r => r.isCorrect).length;
+    const total = currentSet.questions.length;
+    $('resultHeading').textContent = `${currentSet.title}: ${correct} / ${total} correct`;
+    $('resultSummary').textContent = `Wrong: ${results.length - correct} · Not attempted: ${total - results.length} · Time: ${clock()}`;
+    closeSet();
+    $('resultCard').classList.add('active');
+    $('resultCard').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  });
+  $('closeResultBtn').addEventListener('click', () => $('resultCard').classList.remove('active'));
+  $('exitBtn').addEventListener('click', closeSet);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && currentSet) closeSet(); });
 
+  updateStats();
   loadSets();
 </script>
 <script src="auth-gate.js"></script>
 </body>
-</html>
+</html>

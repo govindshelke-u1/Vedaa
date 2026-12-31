@@ -805,7 +805,8 @@
   // To add an exam, add one entry here.
   const SECTION_TIMINGS = {
     'RBI Grade B': { 'General Awareness': 25, 'Quantitative Aptitude': 25, 'English Language': 25, 'Reasoning Ability': 45 },
-    'LIC ADO': { 'Reasoning Ability': 20, 'Numerical Ability': 20, 'English Language': 20 }
+    'LIC ADO': { 'Reasoning Ability': 20, 'Numerical Ability': 20, 'English Language': 20 },
+    'LIC AAO': { 'Reasoning Ability': 20, 'Quantitative Aptitude': 20, 'English Language': 20 }
   };
   let sectionPlan = null;   // null = one timer for the whole test
   let sectionIdx = 0;
@@ -1093,11 +1094,25 @@
     updateScoreBadges();
     document.getElementById('lastScorePill').textContent = `Last Score: ${netScore.toFixed(2)} (${sessionCopy.test.title})`;
 
+    // Exams where one section is qualifying only: show counted marks and that section separately.
+    let meritHeading = '';
+    const qualifying = ['LIC ADO', 'LIC AAO'].includes(sessionCopy.test.sub_category) ? 'English Language' : null;
+    if (qualifying && resultMap) {
+      const tally = { counted: [0, 0], qualifying: [0, 0] };
+      sessionCopy.questions.forEach(q => {
+        const part = q.section === qualifying ? tally.qualifying : tally.counted;
+        part[1] += posMark;
+        if (resultMap[q.id] === true) part[0] += posMark;
+      });
+      meritHeading = `Counted Score: ${tally.counted[0]} / ${tally.counted[1]}`;
+      summaryText += ` · English (qualifying only): ${tally.qualifying[0]} / ${tally.qualifying[1]}`;
+    }
+
     closeExamOverlay(false);
     const resultCard = document.getElementById('resultCard');
     resultCard.classList.add('active');
     document.getElementById('resultHeading').textContent =
-      `${autoSubmitted ? 'Time Up — ' : ''}Net Score: ${netScore.toFixed(2)}`;
+      `${autoSubmitted ? 'Time Up — ' : ''}${meritHeading || `Net Score: ${netScore.toFixed(2)}`}`;
     document.getElementById('resultSummary').textContent = summaryText;
     resultCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 

@@ -344,6 +344,17 @@
     .level-row { align-items: center; }
     .level-label { width: 64px; font-size: 10px; font-weight: 750; letter-spacing: 1.2px; text-transform: uppercase; color: var(--muted); }
     [hidden] { display: none !important; }
+    .crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; }
+    .crumbs:empty { display: none; }
+    .crumb { border: 1px solid var(--border); background: var(--card); color: var(--primary); border-radius: 999px; padding: 7px 13px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .step-title { margin: 0; font-size: 21px; letter-spacing: -.55px; }
+    .step-hint { margin: 6px 0 0; font-size: 12px; color: var(--muted); }
+    .choice-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; margin-bottom: 18px; }
+    .choice { background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); text-align: left; cursor: pointer; transition: .18s ease; }
+    .choice:hover:not(:disabled) { border-color: var(--primary); transform: translateY(-2px); }
+    .choice strong { display: block; font-size: 15px; margin-bottom: 6px; }
+    .choice span { display: block; font-size: 11px; color: var(--muted); }
+    .choice:disabled { cursor: default; box-shadow: none; }
     .solution-box { margin-bottom: 18px; padding: 14px 16px; border-radius: 14px; background: var(--surface); border: 1px solid var(--border); display: none; }
     .solution-box.show { display: block; }
     .solution-box strong { display: block; font-size: 12px; margin-bottom: 5px; color: var(--success); }
@@ -480,12 +491,12 @@
       <div>
         <div class="eyebrow">TOPIC DRILLS BY EXAM</div>
         <h1>Topic Practice <span aria-hidden="true">✎</span></h1>
-        <p>Pick your exam, then sharpen speed and accuracy one topic at a time.</p>
+        <p>Sharpen speed and accuracy one topic at a time.</p>
       </div>
       <div class="date-pill" id="sessionScorePill">Session Score: 0 / 0</div>
     </section>
 
-    <section class="stats-grid" aria-label="Practice session stats">
+    <section class="stats-grid" id="statsGrid" aria-label="Practice session stats" hidden>
       <article class="stat-card">
         <div class="stat-top"><span class="stat-label">Attempted today</span><span class="stat-icon">✎</span></div>
         <div class="stat-value" id="attemptedStat">0</div>
@@ -519,19 +530,12 @@
       <p id="resultSummary" style="color:var(--muted);font-size:13px;margin:10px 0 0;"></p>
     </section>
 
-    <div class="filter-row" id="examFilters" aria-label="Exam">
-      <button type="button" class="filter-pill active" data-exam="All">All Sets</button>
-      <button type="button" class="filter-pill" data-exam="RRB">RRB</button>
-      <button type="button" class="filter-pill" data-exam="SBI">SBI</button>
-      <button type="button" class="filter-pill" data-exam="Insurance">Insurance</button>
-      <button type="button" class="filter-pill" data-exam="IBPS">IBPS</button>
-      <button type="button" class="filter-pill" data-exam="RBI">RBI</button>
+    <div id="stepHead" style="margin-bottom:18px;">
+      <nav class="crumbs" id="crumbs" aria-label="Your selection"></nav>
+      <h2 class="step-title" id="stepTitle"></h2>
+      <p class="step-hint" id="stepHint"></p>
     </div>
-    <div class="filter-row" id="subFilters" hidden></div>
-    <div class="filter-row level-row" id="phaseFilters" hidden></div>
-    <div class="filter-row level-row" id="subjectFilters" hidden></div>
-    <div class="filter-row level-row" id="topicFilters" hidden></div>
-    <div class="mocks-grid" id="setsGrid"></div>
+    <div id="setsGrid"></div>
 
   <footer class="site-legal">
     <a data-public href="pricing.html">Pricing</a><a data-public href="terms.html">Terms</a><a data-public href="privacy.html">Privacy</a><a data-public href="refund-policy.html">Refund policy</a><a data-public href="contact.html">Contact</a>
@@ -648,13 +652,10 @@
     'LIC AAO': { phase: 'Phase 1', subjects: ['Reasoning Ability', 'Quantitative Aptitude', 'English Language'] }
   };
   const SUBJECT_LABELS = { 'Reasoning Ability': 'Reasoning', 'Quantitative Aptitude': 'Quant', 'English Language': 'English' };
-  let activeSubject = null;
-  let activeTopic = null;
 
   let allSets = [];
   let listState = 'loading';        // loading | ready | error
-  let activeExam = 'All';
-  let activeSub = 'All';
+  let picked = { exam: null, subject: null, topic: null };
   let currentSet = null;            // set open in the window: { id, title, questions }
   let currentQIndex = 0;
   let selectedOption = null;
@@ -683,73 +684,86 @@
     $('setsCountStat').textContent = String(allSets.length);
   }
 
-  // ---------- Exam tabs and set cards ----------
-  function renderSubFilters() {
-    const row = $('subFilters');
-    const subs = subCategories[activeExam];
-    row.hidden = !subs;
-    row.innerHTML = subs ? ['All', ...subs].map(name => `
-      <button type="button" class="filter-pill ${name === activeSub ? 'active' : ''}" data-sub="${esc(name)}">${esc(name === 'All' ? 'All ' + activeExam : name)}</button>`).join('') : '';
-  }
+  // ---------- Step by step: exam → subject → topic → practice sets ----------
+  const EXAMS = ['RRB', 'SBI', 'IBPS', ...subCategories.RBI, ...subCategories.Insurance];
 
-  function renderLevel(id, title, items, active) {
-    const row = $(id);
-    row.hidden = false;
-    row.innerHTML = `<span class="level-label">${title}</span>` + items.map(i =>
-      `<button type="button" class="filter-pill ${i.value === active ? 'active' : ''}" data-value="${esc(i.value)}">${esc(i.label)}</button>`).join('');
-  }
+  const setsFor = exam => allSets.filter(s => s.sub_category === exam || (!s.sub_category && (s.exam_category || 'RRB') === exam));
 
-  function showEmpty(grid, subject) {
-    const exam = activeSub !== 'All' ? activeSub : activeExam !== 'All' ? activeExam : '';
-    const name = [exam, subject].filter(Boolean).join(' ');
-    grid.innerHTML = `<p style="color:var(--muted);font-size:14px;margin:8px 0;">No ${esc(name)} practice sets added yet. Coming soon.</p>`;
+  function choices(items, key) {
+    return `<div class="choice-grid">${items.map(i => `
+      <button type="button" class="choice" data-pick="${key}" data-value="${esc(i.value)}" ${i.count ? '' : 'disabled'}>
+        <strong>${esc(i.label)}</strong>
+        <span>${i.count ? `${i.count} practice set${i.count === 1 ? '' : 's'}` : 'Coming soon'}</span>
+      </button>`).join('')}</div>`;
   }
 
   function renderSets() {
-    const grid = $('setsGrid');
-    ['phaseFilters', 'subjectFilters', 'topicFilters'].forEach(id => { $(id).hidden = true; });
-    if (listState === 'loading') { grid.innerHTML = '<div class="grid-loading"><div class="spinner"></div><div>Loading practice sets…</div></div>'; return; }
-    if (listState === 'error') { grid.innerHTML = '<div class="grid-loading"><div>Couldn’t reach the server.</div><button type="button" class="btn-soft" data-retry>Try again</button></div>'; return; }
-    const examSets = allSets.filter(s =>
-      (activeExam === 'All' || (s.exam_category || 'RRB') === activeExam) &&
-      (activeSub === 'All' || s.sub_category === activeSub));
-    const structure = EXAM_STRUCTURE[activeSub];
-    if (structure) renderLevel('phaseFilters', 'Phase', [{ value: structure.phase, label: structure.phase }], structure.phase);
+    const view = $('setsGrid');
+    const { exam, subject, topic } = picked;
+    const structure = EXAM_STRUCTURE[exam];
+    const subjectName = SUBJECT_LABELS[subject] || subject;
 
-    const subjects = structure ? structure.subjects : [...new Set(examSets.map(s => s.section))];
-    if (!subjects.length) { showEmpty(grid); return; }
-    const countOf = subject => examSets.filter(s => s.section === subject).length;
-    // Keep the current choice if it still exists, otherwise open the first subject that has sets.
-    if (!subjects.includes(activeSubject)) activeSubject = subjects.find(countOf) || subjects[0];
-    renderLevel('subjectFilters', 'Subject',
-      subjects.map(v => ({ value: v, label: `${SUBJECT_LABELS[v] || v} (${countOf(v)})` })), activeSubject);
+    $('statsGrid').hidden = !topic;
+    $('sessionScorePill').hidden = !topic;
+    $('crumbs').innerHTML = [
+      exam && `<button type="button" class="crumb" data-back="exam">← ${esc(structure ? `${exam} · ${structure.phase}` : exam)}</button>`,
+      subject && `<button type="button" class="crumb" data-back="subject">← ${esc(subjectName)}</button>`,
+      topic && `<button type="button" class="crumb" data-back="topic">← ${esc(topic)}</button>`
+    ].filter(Boolean).join('');
 
-    const subjectSets = examSets.filter(s => s.section === activeSubject);
-    const topics = [...new Set(subjectSets.map(s => s.topic))].sort();
-    if (!topics.length) { showEmpty(grid, SUBJECT_LABELS[activeSubject] || activeSubject); return; }
-    if (!topics.includes(activeTopic)) activeTopic = topics[0];
-    renderLevel('topicFilters', 'Topic',
-      topics.map(v => ({ value: v, label: `${v} (${subjectSets.filter(s => s.topic === v).length})` })), activeTopic);
+    const head = (title, hint) => { $('stepTitle').textContent = title; $('stepHint').textContent = hint; };
+    if (listState === 'loading') { head('', ''); view.innerHTML = '<div class="grid-loading"><div class="spinner"></div><div>Loading…</div></div>'; return; }
+    if (listState === 'error') { head('', ''); view.innerHTML = '<div class="grid-loading"><div>Couldn’t reach the server.</div><button type="button" class="btn-soft" data-retry>Try again</button></div>'; return; }
 
-    const sets = subjectSets.filter(s => s.topic === activeTopic);
-    grid.innerHTML = sets.map(s => `
+    if (!exam) {
+      head('Which exam are you preparing for?', 'Step 1 of 3');
+      const items = EXAMS.map(e => ({ value: e, label: e, count: setsFor(e).length }));
+      view.innerHTML = choices(items.sort((a, b) => !!b.count - !!a.count), 'exam');
+      return;
+    }
+    const examSets = setsFor(exam);
+    if (!subject) {
+      head('Choose a subject', 'Step 2 of 3');
+      const subjects = structure ? structure.subjects : [...new Set(examSets.map(s => s.section))];
+      view.innerHTML = choices(subjects.map(v => ({ value: v, label: SUBJECT_LABELS[v] || v, count: examSets.filter(s => s.section === v).length })), 'subject');
+      return;
+    }
+    const subjectSets = examSets.filter(s => s.section === subject);
+    if (!topic) {
+      head('Choose a topic', 'Step 3 of 3');
+      const topics = [...new Set(subjectSets.map(s => s.topic))].sort();
+      view.innerHTML = choices(topics.map(v => ({ value: v, label: v, count: subjectSets.filter(s => s.topic === v).length })), 'topic');
+      return;
+    }
+    head(topic, 'Pick a set to start.');
+    view.innerHTML = `<div class="mocks-grid">${subjectSets.filter(s => s.topic === topic).map(s => `
       <article class="mock-card">
         <div class="mock-top">
-          <span class="mock-tag">${esc(s.sub_category || s.exam_category || 'RRB')} · ${esc(s.topic)}</span>
+          <span class="mock-tag">${esc(exam)} · ${esc(subjectName)}</span>
           <span class="mock-score">Instant feedback</span>
         </div>
         <div>
           <h3 class="mock-title">${esc(s.title)}</h3>
-          <div class="mock-meta" style="margin-top:6px;">
-            <span>✎ ${Number(s.question_count)} questions</span>
-            <span>📚 ${esc(s.section)}</span>
-          </div>
+          <div class="mock-meta" style="margin-top:6px;"><span>✎ ${Number(s.question_count)} questions</span></div>
         </div>
         <div style="margin-top:auto;">
           <button type="button" class="btn-primary" data-set-id="${esc(s.id)}">Start Practice →</button>
         </div>
-      </article>`).join('');
+      </article>`).join('')}</div>`;
   }
+
+  // Each step is a browser history entry, so the phone's Back button goes back one step.
+  function goTo(next) {
+    picked = next;
+    history.pushState(picked, '');
+    $('resultCard').classList.remove('active');
+    renderSets();
+  }
+  window.addEventListener('popstate', e => {
+    if (currentSet) closeSet();
+    picked = e.state || { exam: null, subject: null, topic: null };
+    renderSets();
+  });
 
   async function loadSets() {
     listState = 'loading';
@@ -845,39 +859,22 @@
     $('checkBtn').disabled = !!result;
   }
 
-  $('examFilters').addEventListener('click', e => {
-    const pill = e.target.closest('.filter-pill');
-    if (!pill) return;
-    activeExam = pill.dataset.exam;
-    activeSub = 'All';
-    document.querySelectorAll('#examFilters .filter-pill').forEach(b => b.classList.toggle('active', b === pill));
-    renderSubFilters();
-    renderSets();
-  });
-  $('subFilters').addEventListener('click', e => {
-    const pill = e.target.closest('.filter-pill');
-    if (!pill) return;
-    activeSub = pill.dataset.sub;
-    renderSubFilters();
-    renderSets();
-  });
-  $('subjectFilters').addEventListener('click', e => {
-    const pill = e.target.closest('.filter-pill');
-    if (!pill) return;
-    activeSubject = pill.dataset.value;
-    activeTopic = null;
-    renderSets();
-  });
-  $('topicFilters').addEventListener('click', e => {
-    const pill = e.target.closest('.filter-pill');
-    if (!pill) return;
-    activeTopic = pill.dataset.value;
-    renderSets();
-  });
   $('setsGrid').addEventListener('click', e => {
     if (e.target.closest('[data-retry]')) { loadSets(); return; }
+    const choice = e.target.closest('[data-pick]');
+    if (choice) { goTo({ ...picked, [choice.dataset.pick]: choice.dataset.value }); return; }
     const btn = e.target.closest('[data-set-id]');
     if (btn) openSet(btn.dataset.setId, btn);
+  });
+  $('crumbs').addEventListener('click', e => {
+    const crumb = e.target.closest('[data-back]');
+    if (!crumb) return;
+    const level = crumb.dataset.back;
+    goTo({
+      exam: level === 'exam' ? null : picked.exam,
+      subject: level === 'topic' ? picked.subject : null,
+      topic: null
+    });
   });
   $('optionsGrid').addEventListener('click', e => {
     const btn = e.target.closest('.opt-btn');

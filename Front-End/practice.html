@@ -341,6 +341,9 @@
     .site-legal { margin: 30px 0 6px; padding-top: 14px; border-top: 1px solid var(--border); text-align: center; font-size: 12px; color: var(--muted); }
     .site-legal a { color: inherit; font-weight: 650; margin: 0 8px; text-decoration: none; }
     .site-legal a:hover { color: var(--primary); }
+    .level-row { align-items: center; }
+    .level-label { width: 64px; font-size: 10px; font-weight: 750; letter-spacing: 1.2px; text-transform: uppercase; color: var(--muted); }
+    [hidden] { display: none !important; }
     .solution-box { margin-bottom: 18px; padding: 14px 16px; border-radius: 14px; background: var(--surface); border: 1px solid var(--border); display: none; }
     .solution-box.show { display: block; }
     .solution-box strong { display: block; font-size: 12px; margin-bottom: 5px; color: var(--success); }
@@ -525,6 +528,9 @@
       <button type="button" class="filter-pill" data-exam="RBI">RBI</button>
     </div>
     <div class="filter-row" id="subFilters" hidden></div>
+    <div class="filter-row level-row" id="phaseFilters" hidden></div>
+    <div class="filter-row level-row" id="subjectFilters" hidden></div>
+    <div class="filter-row level-row" id="topicFilters" hidden></div>
     <div class="mocks-grid" id="setsGrid"></div>
 
   <footer class="site-legal">
@@ -635,6 +641,16 @@
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const KEYS = ['A', 'B', 'C', 'D', 'E'];
 
+  // Phases and subjects shown for an exam, even before it has sets in every subject.
+  // Exams not listed here show whatever subjects their sets have.
+  // Subject names must match questions.section in the database.
+  const EXAM_STRUCTURE = {
+    'LIC AAO': { phase: 'Phase 1', subjects: ['Reasoning Ability', 'Quantitative Aptitude', 'English Language'] }
+  };
+  const SUBJECT_LABELS = { 'Reasoning Ability': 'Reasoning', 'Quantitative Aptitude': 'Quant', 'English Language': 'English' };
+  let activeSubject = null;
+  let activeTopic = null;
+
   let allSets = [];
   let listState = 'loading';        // loading | ready | error
   let activeExam = 'All';
@@ -676,18 +692,46 @@
       <button type="button" class="filter-pill ${name === activeSub ? 'active' : ''}" data-sub="${esc(name)}">${esc(name === 'All' ? 'All ' + activeExam : name)}</button>`).join('') : '';
   }
 
+  function renderLevel(id, title, items, active) {
+    const row = $(id);
+    row.hidden = false;
+    row.innerHTML = `<span class="level-label">${title}</span>` + items.map(i =>
+      `<button type="button" class="filter-pill ${i.value === active ? 'active' : ''}" data-value="${esc(i.value)}">${esc(i.label)}</button>`).join('');
+  }
+
+  function showEmpty(grid, subject) {
+    const exam = activeSub !== 'All' ? activeSub : activeExam !== 'All' ? activeExam : '';
+    const name = [exam, subject].filter(Boolean).join(' ');
+    grid.innerHTML = `<p style="color:var(--muted);font-size:14px;margin:8px 0;">No ${esc(name)} practice sets added yet. Coming soon.</p>`;
+  }
+
   function renderSets() {
     const grid = $('setsGrid');
+    ['phaseFilters', 'subjectFilters', 'topicFilters'].forEach(id => { $(id).hidden = true; });
     if (listState === 'loading') { grid.innerHTML = '<div class="grid-loading"><div class="spinner"></div><div>Loading practice sets…</div></div>'; return; }
     if (listState === 'error') { grid.innerHTML = '<div class="grid-loading"><div>Couldn’t reach the server.</div><button type="button" class="btn-soft" data-retry>Try again</button></div>'; return; }
-    const sets = allSets.filter(s =>
+    const examSets = allSets.filter(s =>
       (activeExam === 'All' || (s.exam_category || 'RRB') === activeExam) &&
       (activeSub === 'All' || s.sub_category === activeSub));
-    if (!sets.length) {
-      const name = activeSub !== 'All' ? activeSub : activeExam !== 'All' ? activeExam : '';
-      grid.innerHTML = `<p style="color:var(--muted);font-size:14px;margin:8px 0;">No ${esc(name)} practice sets added yet. Coming soon.</p>`;
-      return;
-    }
+    const structure = EXAM_STRUCTURE[activeSub];
+    if (structure) renderLevel('phaseFilters', 'Phase', [{ value: structure.phase, label: structure.phase }], structure.phase);
+
+    const subjects = structure ? structure.subjects : [...new Set(examSets.map(s => s.section))];
+    if (!subjects.length) { showEmpty(grid); return; }
+    const countOf = subject => examSets.filter(s => s.section === subject).length;
+    // Keep the current choice if it still exists, otherwise open the first subject that has sets.
+    if (!subjects.includes(activeSubject)) activeSubject = subjects.find(countOf) || subjects[0];
+    renderLevel('subjectFilters', 'Subject',
+      subjects.map(v => ({ value: v, label: `${SUBJECT_LABELS[v] || v} (${countOf(v)})` })), activeSubject);
+
+    const subjectSets = examSets.filter(s => s.section === activeSubject);
+    const topics = [...new Set(subjectSets.map(s => s.topic))].sort();
+    if (!topics.length) { showEmpty(grid, SUBJECT_LABELS[activeSubject] || activeSubject); return; }
+    if (!topics.includes(activeTopic)) activeTopic = topics[0];
+    renderLevel('topicFilters', 'Topic',
+      topics.map(v => ({ value: v, label: `${v} (${subjectSets.filter(s => s.topic === v).length})` })), activeTopic);
+
+    const sets = subjectSets.filter(s => s.topic === activeTopic);
     grid.innerHTML = sets.map(s => `
       <article class="mock-card">
         <div class="mock-top">
@@ -815,6 +859,19 @@
     if (!pill) return;
     activeSub = pill.dataset.sub;
     renderSubFilters();
+    renderSets();
+  });
+  $('subjectFilters').addEventListener('click', e => {
+    const pill = e.target.closest('.filter-pill');
+    if (!pill) return;
+    activeSubject = pill.dataset.value;
+    activeTopic = null;
+    renderSets();
+  });
+  $('topicFilters').addEventListener('click', e => {
+    const pill = e.target.closest('.filter-pill');
+    if (!pill) return;
+    activeTopic = pill.dataset.value;
     renderSets();
   });
   $('setsGrid').addEventListener('click', e => {

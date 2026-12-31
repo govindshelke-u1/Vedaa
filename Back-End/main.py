@@ -261,13 +261,84 @@ def login(payload: LoginPayload):
 # ---------------------------------------------------------------------------
 # Tests / attempts
 # ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# Practice sets: rows in `tests` with test_type = 'Practice Set'.
+# Unlike mock tests, these return the answer key so the page can give instant
+# feedback. Both queries filter on the type, so mock answers are never exposed.
+# ---------------------------------------------------------------------------
+PRACTICE_TYPE = "Practice Set"
+
+
+@app.get("/api/practice-sets")
+def list_practice_sets():
+    conn = get_conn()
+    cur = conn.cursor(dictionary=True)
+    cur.execute(
+        """
+        SELECT t.id, t.title, t.exam_category, t.sub_category,
+               MIN(q.section) AS section, MIN(q.topic) AS topic,
+               COUNT(q.id) AS question_count
+        FROM tests t
+        JOIN questions q ON q.test_id = t.id
+        WHERE t.test_type = %s
+        GROUP BY t.id, t.title, t.exam_category, t.sub_category
+        ORDER BY section, topic, t.title
+        """,
+        (PRACTICE_TYPE,),
+    )
+    rows = cur.fetchall()
+    cur.close()
+    conn.close()
+    return rows
+
+
+@app.get("/api/practice-sets/{set_id}")
+def get_practice_set(set_id: str):
+    conn = get_conn()
+    cur = conn.cursor(dictionary=True)
+    cur.execute(
+        """
+        SELECT q.id, q.section, q.topic, q.passage_html, q.prompt,
+               q.option_a, q.option_b, q.option_c, q.option_d, q.option_e,
+               q.correct_index, q.explanation
+        FROM questions q
+        JOIN tests t ON t.id = q.test_id
+        WHERE t.id = %s AND t.test_type = %s
+        ORDER BY q.question_order ASC
+        """,
+        (set_id, PRACTICE_TYPE),
+    )
+    rows = cur.fetchall()
+    cur.close()
+    conn.close()
+    if not rows:
+        raise HTTPException(status_code=404, detail="Practice set not found")
+    return {
+        "id": set_id,
+        "questions": [
+            {
+                "id": q["id"],
+                "section": q["section"],
+                "topic": q["topic"],
+                "passage_html": q["passage_html"],
+                "prompt": q["prompt"],
+                "options": [q["option_a"], q["option_b"], q["option_c"], q["option_d"], q["option_e"]],
+                "correct_index": int(q["correct_index"]),
+                "explanation": q["explanation"],
+            }
+            for q in rows
+        ],
+    }
+
+
 @app.get("/api/tests")
 def list_tests():
     conn = get_conn()
     cur = conn.cursor(dictionary=True)
     cur.execute(
         "SELECT t.*, (SELECT COUNT(*) FROM questions q WHERE q.test_id = t.id) AS question_count "
-        "FROM tests t"
+        "FROM tests t WHERE t.test_type <> %s",
+        (PRACTICE_TYPE,),
     )
     rows = cur.fetchall()
     cur.close()
@@ -304,10 +375,11 @@ def start_attempt(test_id: str, user: str | None = None):
             SELECT id, section, topic, question_order, passage_html, prompt,
                    option_a, option_b, option_c, option_d, option_e
             FROM questions
+            WHERE test_id IS NULL OR test_id NOT IN (SELECT id FROM tests WHERE test_type = %s)
             ORDER BY RAND()
             LIMIT %s
             """,
-            (limit,),
+            (PRACTICE_TYPE, limit),
         )
     else:
         cur.execute(

@@ -506,6 +506,7 @@
         <button class="filter-pill" data-type="SBI">SBI</button>
         <button class="filter-pill" data-type="Insurance">Insurance</button>
         <button class="filter-pill" data-type="IBPS">IBPS</button>
+        <button class="filter-pill" data-type="RBI">RBI</button>
       </div>
 
       <div class="filter-row" id="subFilters" style="display:none;"></div>
@@ -712,6 +713,7 @@
   // Sub-sections shown under an exam filter. To add sub-sections for another exam,
   // add a line like:  SBI: ['SBI PO', 'SBI Clerk'],   (names must match sub_category in the database)
   const subCategories = {
+    RBI: ['RBI Grade B'],
     Insurance: ['UIIC Assistant', 'LIC AAO', 'NIACL AO', 'NIACL Assistant', 'IRDAI Assistant Manager', 'UIIC AO & OICL AO']
   };
   let activeSession = null;   // { attemptId, test, questions }

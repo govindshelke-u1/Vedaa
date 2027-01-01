@@ -500,16 +500,10 @@
 
     <!-- Catalog Filter & Cards -->
     <div id="catalogSection">
-      <div class="filter-row" id="mockFilters">
-        <button class="filter-pill active" data-type="All">All Tests</button>
-        <button class="filter-pill" data-type="RRB">RRB</button>
-        <button class="filter-pill" data-type="SBI">SBI</button>
-        <button class="filter-pill" data-type="Insurance">Insurance</button>
-        <button class="filter-pill" data-type="IBPS">IBPS</button>
-        <button class="filter-pill" data-type="RBI">RBI</button>
-      </div>
-
-      <div class="filter-row" id="subFilters" style="display:none;"></div>
+      <nav class="crumbs" id="crumbs" aria-label="Your selection"></nav>
+      <h2 class="step-title" id="stepTitle"></h2>
+      <p class="step-hint" id="stepHint" style="margin-bottom:14px;"></p>
+      <div id="choiceList"></div>
 
       <div class="mocks-grid" id="mocksGrid"></div>
     </div>
@@ -707,14 +701,13 @@
   ];
 
   let catalogTests = [...fallbackTestsData];
-  let activeFilter = 'All';
-  let activeSub = 'All';
+  let picked = { exam: null, type: null };
 
   // Sub-sections shown under an exam filter. To add sub-sections for another exam,
   // add a line like:  SBI: ['SBI PO', 'SBI Clerk'],   (names must match sub_category in the database)
   const subCategories = {
     RBI: ['RBI Grade B'],
-    Insurance: ['UIIC Assistant', 'LIC AAO', 'LIC ADO', 'LIC ADO', 'NIACL AO', 'NIACL Assistant', 'IRDAI Assistant Manager', 'UIIC AO & OICL AO']
+    Insurance: ['UIIC Assistant', 'LIC AAO', 'LIC ADO', 'NIACL AO', 'NIACL Assistant', 'IRDAI Assistant Manager', 'UIIC AO & OICL AO']
   };
   let activeSession = null;   // { attemptId, test, questions }
   let currentIdx = 0;
@@ -770,15 +763,58 @@
     renderMocksCatalog();
   }
 
+  // ---------- Step by step: exam → test type → tests ----------
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const examOf = m => m.sub_category || m.exam_category || 'RRB';
+
+  function choices(items, key) {
+    return `<div class="choice-grid">${items.map(i => `
+      <button type="button" class="choice" data-pick="${key}" data-value="${esc(i.value)}" ${i.count ? '' : 'disabled'}>
+        <strong>${esc(i.value)}</strong>
+        <span>${i.count ? `${i.count} mock test${i.count === 1 ? '' : 's'}` : 'Coming soon'}</span>
+      </button>`).join('')}</div>`;
+  }
+
   function renderMocksCatalog() {
     const grid = document.getElementById('mocksGrid');
-    if (catalogLoading) { grid.innerHTML = GRID_LOADING_HTML; return; }
-    const items = catalogTests.filter(m =>
-      (activeFilter === 'All' || (m.exam_category || 'RRB') === activeFilter) &&
-      (activeSub === 'All' || m.sub_category === activeSub)
-    );
+    const list = document.getElementById('choiceList');
+    const crumbs = document.getElementById('crumbs');
+    const head = (title, hint) => {
+      document.getElementById('stepTitle').textContent = title;
+      document.getElementById('stepHint').textContent = hint;
+    };
+    list.innerHTML = '';
+    crumbs.innerHTML = '';
+    if (catalogLoading) { head('', ''); grid.innerHTML = GRID_LOADING_HTML; return; }
+    grid.innerHTML = '';
+
+    const { exam, type } = picked;
+    const examTests = catalogTests.filter(m => examOf(m) === exam);
+    const types = [...new Set(examTests.map(m => m.test_type))];
+
+    if (!exam) {
+      // Listed exams, plus any other exam that has tests, so nothing is hidden.
+      const exams = [...new Set(['RRB', 'SBI', 'IBPS', ...subCategories.RBI, ...subCategories.Insurance, ...catalogTests.map(examOf)])];
+      head('Which exam are you preparing for?', 'Choose an exam to see its mock tests.');
+      const items = exams.map(e => ({ value: e, count: catalogTests.filter(m => examOf(m) === e).length }));
+      list.innerHTML = choices(items.sort((a, b) => !!b.count - !!a.count), 'exam');
+      return;
+    }
+
+    crumbs.innerHTML = `<button type="button" class="crumb" data-back="exam">← ${esc(exam)}</button>` +
+      (type ? `<button type="button" class="crumb" data-back="type">← ${esc(type)}</button>` : '');
+
+    // Skip the test-type step when the exam has only one type.
+    if (!type && types.length > 1) {
+      head('Choose a test type', '');
+      list.innerHTML = choices(types.map(t => ({ value: t, count: examTests.filter(m => m.test_type === t).length })), 'type');
+      return;
+    }
+    const items = examTests.filter(m => !type || m.test_type === type)
+      .sort((a, b) => a.title.localeCompare(b.title, undefined, { numeric: true }));
+    head(`${exam} mock tests`, 'Pick a test to start.');
     if (items.length === 0) {
-      grid.innerHTML = `<p style="color:var(--muted);font-size:14px;margin:8px 0;">No ${activeSub !== 'All' ? activeSub : activeFilter} tests added yet. Coming soon.</p>`;
+      grid.innerHTML = '<p style="color:var(--muted);font-size:14px;margin:8px 0;">No tests added yet. Coming soon.</p>';
       return;
     }
     grid.innerHTML = items.map(m => `
@@ -1119,37 +1155,27 @@
     showToast('Mock test submitted.');
   }
 
-  document.getElementById('mockFilters').addEventListener('click', (e) => {
-    const pill = e.target.closest('.filter-pill');
-    if (!pill) return;
-    activeFilter = pill.dataset.type;
-    activeSub = 'All';
-    document.querySelectorAll('#mockFilters .filter-pill').forEach(b => b.classList.toggle('active', b === pill));
-    renderSubFilters();
+  function goTo(next) {
+    picked = next;
+    history.pushState(picked, '');
+    document.getElementById('resultCard').classList.remove('active');
     renderMocksCatalog();
-  });
-
-  function renderSubFilters() {
-    const row = document.getElementById('subFilters');
-    const subs = subCategories[activeFilter];
-    row.innerHTML = '';
-    if (!subs || !subs.length) { row.style.display = 'none'; return; }
-    row.style.display = 'flex';
-    ['All', ...subs].forEach(name => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'filter-pill' + (name === activeSub ? ' active' : '');
-      b.dataset.sub = name;
-      b.textContent = name === 'All' ? 'All ' + activeFilter : name;
-      row.appendChild(b);
-    });
   }
 
-  document.getElementById('subFilters').addEventListener('click', (e) => {
-    const pill = e.target.closest('.filter-pill');
-    if (!pill) return;
-    activeSub = pill.dataset.sub;
-    document.querySelectorAll('#subFilters .filter-pill').forEach(b => b.classList.toggle('active', b === pill));
+  document.getElementById('catalogSection').addEventListener('click', (e) => {
+    const choice = e.target.closest('[data-pick]');
+    const back = e.target.closest('[data-back]');
+    if (choice) {
+      goTo(choice.dataset.pick === 'exam'
+        ? { exam: choice.dataset.value, type: null }
+        : { exam: picked.exam, type: choice.dataset.value });
+    } else if (back) {
+      goTo(back.dataset.back === 'exam' ? { exam: null, type: null } : { exam: picked.exam, type: null });
+    }
+  });
+
+  window.addEventListener('popstate', (e) => {
+    picked = e.state || { exam: null, type: null };
     renderMocksCatalog();
   });
 

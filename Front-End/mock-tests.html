@@ -345,6 +345,17 @@
     .site-legal { margin: 30px 0 6px; padding-top: 14px; border-top: 1px solid var(--border); text-align: center; font-size: 12px; color: var(--muted); }
     .site-legal a { color: inherit; font-weight: 650; margin: 0 8px; text-decoration: none; }
     .site-legal a:hover { color: var(--primary); }
+    .crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; }
+    .crumbs:empty { display: none; }
+    .crumb { border: 1px solid var(--border); background: var(--card); color: var(--primary); border-radius: 999px; padding: 7px 13px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .step-title { margin: 0; font-size: 21px; letter-spacing: -.55px; }
+    .step-hint { margin: 6px 0 0; font-size: 12px; color: var(--muted); }
+    .choice-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; margin-bottom: 18px; }
+    .choice { background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); text-align: left; cursor: pointer; transition: .18s ease; }
+    .choice:hover:not(:disabled) { border-color: var(--primary); transform: translateY(-2px); }
+    .choice strong { display: block; font-size: 15px; margin-bottom: 6px; }
+    .choice span { display: block; font-size: 11px; color: var(--muted); }
+    .choice:disabled { cursor: default; box-shadow: none; }
 </style>
 </head>
 <body>

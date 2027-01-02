@@ -656,6 +656,7 @@
   // Subject names must match questions.section in the database.
   const EXAM_STRUCTURE = {
     'LIC AAO': { phase: 'Phase 1', subjects: ['Reasoning Ability', 'Quantitative Aptitude', 'English Language'] },
+    'UIIC Assistant': { subjects: ['Reasoning Ability', 'Numerical Ability', 'English Language'] },
     'IBPS RRB Clerk': { phase: 'Prelims', subjects: ['Reasoning Ability', 'Numerical Ability'] },
     'IBPS RRB PO': { phase: 'Prelims', subjects: ['Reasoning Ability', 'Quantitative Aptitude'] }
   };
@@ -719,7 +720,7 @@
     $('statsGrid').hidden = !topic;
     $('sessionScorePill').hidden = !topic;
     $('crumbs').innerHTML = [
-      exam && `<button type="button" class="crumb" data-back="exam">← ${esc(structure ? `${exam} · ${structure.phase}` : exam)}</button>`,
+      exam && `<button type="button" class="crumb" data-back="exam">← ${esc(structure?.phase ? `${exam} · ${structure.phase}` : exam)}</button>`,
       subject && `<button type="button" class="crumb" data-back="subject">← ${esc(subjectName)}</button>`,
       topic && `<button type="button" class="crumb" data-back="topic">← ${esc(topic)}</button>`
     ].filter(Boolean).join('');

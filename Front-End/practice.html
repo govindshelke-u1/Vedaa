@@ -645,13 +645,21 @@
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const KEYS = ['A', 'B', 'C', 'D', 'E'];
 
+  // Exams that hold more than one post. Choosing the exam shows its posts first.
+  // Use the post name (not the label) as sub_category in the database.
+  const EXAM_POSTS = { IBPS: ['IBPS RRB Clerk', 'IBPS RRB PO'] };
+  const EXAM_LABELS = { 'IBPS RRB Clerk': 'IBPS RRB Clerk (Office Assistant)', 'IBPS RRB PO': 'IBPS RRB PO (Officer Scale-I)' };
+  const parentOf = exam => Object.keys(EXAM_POSTS).find(p => EXAM_POSTS[p].includes(exam)) || null;
+
   // Phases and subjects shown for an exam, even before it has sets in every subject.
   // Exams not listed here show whatever subjects their sets have.
   // Subject names must match questions.section in the database.
   const EXAM_STRUCTURE = {
-    'LIC AAO': { phase: 'Phase 1', subjects: ['Reasoning Ability', 'Quantitative Aptitude', 'English Language'] }
+    'LIC AAO': { phase: 'Phase 1', subjects: ['Reasoning Ability', 'Quantitative Aptitude', 'English Language'] },
+    'IBPS RRB Clerk': { phase: 'Prelims', subjects: ['Reasoning Ability', 'Numerical Ability'] },
+    'IBPS RRB PO': { phase: 'Prelims', subjects: ['Reasoning Ability', 'Quantitative Aptitude'] }
   };
-  const SUBJECT_LABELS = { 'Reasoning Ability': 'Reasoning', 'Quantitative Aptitude': 'Quant', 'English Language': 'English' };
+  const SUBJECT_LABELS = { 'Reasoning Ability': 'Reasoning', 'Quantitative Aptitude': 'Quant', 'Numerical Ability': 'Numerical', 'English Language': 'English' };
 
   let allSets = [];
   let listState = 'loading';        // loading | ready | error
@@ -687,11 +695,13 @@
   // ---------- Step by step: exam → subject → topic → practice sets ----------
   const EXAMS = ['RRB', 'SBI', 'IBPS', ...subCategories.RBI, ...subCategories.Insurance];
 
-  const setsFor = exam => allSets.filter(s => s.sub_category === exam || (!s.sub_category && (s.exam_category || 'RRB') === exam));
+  const setsFor = exam => EXAM_POSTS[exam]
+    ? EXAM_POSTS[exam].flatMap(setsFor)
+    : allSets.filter(s => s.sub_category === exam || (!s.sub_category && (s.exam_category || 'RRB') === exam));
 
   function choices(items, key) {
     return `<div class="choice-grid">${items.map(i => `
-      <button type="button" class="choice" data-pick="${key}" data-value="${esc(i.value)}" ${i.count ? '' : 'disabled'}>
+      <button type="button" class="choice" data-pick="${key}" data-value="${esc(i.value)}" ${i.count || i.open ? '' : 'disabled'}>
         <strong>${esc(i.label)}</strong>
         <span>${i.count ? `${i.count} practice set${i.count === 1 ? '' : 's'}` : 'Coming soon'}</span>
       </button>`).join('')}</div>`;
@@ -702,6 +712,9 @@
     const { exam, subject, topic } = picked;
     const structure = EXAM_STRUCTURE[exam];
     const subjectName = SUBJECT_LABELS[subject] || subject;
+    const hasPosts = !!EXAM_POSTS[exam];
+    const steps = hasPosts || parentOf(exam) ? 4 : 3;    // one extra step when a post has to be chosen
+    const step = n => `Step ${n + steps - 3} of ${steps}`;
 
     $('statsGrid').hidden = !topic;
     $('sessionScorePill').hidden = !topic;
@@ -716,21 +729,26 @@
     if (listState === 'error') { head('', ''); view.innerHTML = '<div class="grid-loading"><div>Couldn’t reach the server.</div><button type="button" class="btn-soft" data-retry>Try again</button></div>'; return; }
 
     if (!exam) {
-      head('Which exam are you preparing for?', 'Step 1 of 3');
-      const items = EXAMS.map(e => ({ value: e, label: e, count: setsFor(e).length }));
+      head('Which exam are you preparing for?', 'Step 1');
+      const items = EXAMS.map(e => ({ value: e, label: e, count: setsFor(e).length, open: !!EXAM_POSTS[e] }));
       view.innerHTML = choices(items.sort((a, b) => !!b.count - !!a.count), 'exam');
+      return;
+    }
+    if (hasPosts) {
+      head('Choose a post', 'Step 2 of 4');
+      view.innerHTML = choices(EXAM_POSTS[exam].map(p => ({ value: p, label: EXAM_LABELS[p] || p, count: setsFor(p).length, open: true })), 'exam');
       return;
     }
     const examSets = setsFor(exam);
     if (!subject) {
-      head('Choose a subject', 'Step 2 of 3');
+      head('Choose a subject', step(2));
       const subjects = structure ? structure.subjects : [...new Set(examSets.map(s => s.section))];
       view.innerHTML = choices(subjects.map(v => ({ value: v, label: SUBJECT_LABELS[v] || v, count: examSets.filter(s => s.section === v).length })), 'subject');
       return;
     }
     const subjectSets = examSets.filter(s => s.section === subject);
     if (!topic) {
-      head('Choose a topic', 'Step 3 of 3');
+      head('Choose a topic', step(3));
       const topics = [...new Set(subjectSets.map(s => s.topic))].sort();
       view.innerHTML = choices(topics.map(v => ({ value: v, label: v, count: subjectSets.filter(s => s.topic === v).length })), 'topic');
       return;
@@ -871,7 +889,7 @@
     if (!crumb) return;
     const level = crumb.dataset.back;
     goTo({
-      exam: level === 'exam' ? null : picked.exam,
+      exam: level === 'exam' ? parentOf(picked.exam) : picked.exam,
       subject: level === 'topic' ? picked.subject : null,
       topic: null
     });
